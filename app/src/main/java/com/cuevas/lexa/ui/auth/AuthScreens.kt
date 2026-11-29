@@ -139,12 +139,9 @@ fun AuthScreen(
 
         Text(
             when (mode) {
-                AuthMode.SignIn -> "Tu espacio,
-conectado contigo."
-                AuthMode.SignUp -> "Comienza a
-trabajar con orden."
-                AuthMode.Recovery -> "Recupera tu
-acceso a LEXA."
+                AuthMode.SignIn -> "Tu espacio,\nconectado contigo."
+                AuthMode.SignUp -> "Comienza a\ntrabajar con orden."
+                AuthMode.Recovery -> "Recupera tu\nacceso a LEXA."
             },
             color = LexaText,
             fontSize = 31.sp,
