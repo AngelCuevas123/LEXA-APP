@@ -45,6 +45,7 @@ fun AuthRoot() {
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
+    var signOutError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(client) {
         client.auth.sessionStatus.collect { status ->
@@ -65,7 +66,17 @@ fun AuthRoot() {
         is SessionStatus.Authenticated -> {
             val email = status.session.user?.email.orEmpty()
             val displayName = email.substringBefore("@").ifBlank { "Usuario" }
-            LexaApp(displayName = displayName)
+            LexaApp(
+                displayName = displayName,
+                signOutError = signOutError,
+                onSignOut = {
+                    signOutError = null
+                    scope.launch {
+                        runCatching { repository.signOut() }
+                            .onFailure { signOutError = it.message ?: "No se pudo cerrar la sesión." }
+                    }
+                }
+            )
         }
 
         is SessionStatus.NotAuthenticated,
