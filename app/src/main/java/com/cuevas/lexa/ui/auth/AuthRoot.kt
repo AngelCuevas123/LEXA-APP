@@ -65,9 +65,11 @@ fun AuthRoot() {
 
         is SessionStatus.Authenticated -> {
             val email = status.session.user?.email.orEmpty()
+            val ownerId = status.session.user?.id.orEmpty()
             val displayName = email.substringBefore("@").ifBlank { "Usuario" }
             LexaApp(
                 displayName = displayName,
+                ownerId = ownerId,
                 signOutError = signOutError,
                 onSignOut = {
                     signOutError = null
