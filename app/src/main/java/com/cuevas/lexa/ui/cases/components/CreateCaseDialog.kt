@@ -28,6 +28,7 @@ import com.cuevas.lexa.ui.theme.LexaText
 @Composable
 fun CreateCaseDialog(
     isSaving: Boolean,
+    errorMessage: String? = null,
     onDismiss: () -> Unit,
     onSave: (
         clientName: String,
@@ -114,6 +115,9 @@ fun CreateCaseDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("* Campos obligatorios", color = LexaMuted)
+                if (!errorMessage.isNullOrBlank()) {
+                    Text(errorMessage, color = Color(0xFFFCA5A5))
+                }
             }
         },
         confirmButton = {
