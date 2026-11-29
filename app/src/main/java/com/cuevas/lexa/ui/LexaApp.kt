@@ -410,21 +410,27 @@ private fun WorkspaceLink(icon: ImageVector, title: String, detail: String, onCl
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .background(Color(0x66232D3A))
-            .padding(horizontal = 14.dp, vertical = 15.dp),
+            .padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(LexaSurfaceSecondary.copy(alpha = 0.65f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(18.dp))
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(2.dp))
             Text(detail, color = LexaMuted, fontSize = 11.sp)
         }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(17.dp))
     }
-    Spacer(Modifier.height(7.dp))
 }
 
 @Composable
