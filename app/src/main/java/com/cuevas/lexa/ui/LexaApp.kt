@@ -189,8 +189,8 @@ private fun FloatingNavigationBar(
     ) {
         Surface(
             shape = CircleShape,
-            color = Color(0xE6222B38),
-            border = BorderStroke(1.dp, Color(0x663E4A5C)),
+            color = LexaSurface.copy(alpha = 0.96f),
+            border = BorderStroke(1.dp, LexaBorder.copy(alpha = 0.85f)),
             shadowElevation = 12.dp
         ) {
             Row(
@@ -223,7 +223,7 @@ private fun FloatingNavigationBar(
                             .clip(CircleShape)
                             .clickable { tapCount++; onSelect(destination) }
                             .semantics { contentDescription = destination.label }
-                            .background(if (isSelected) Color(0x443D2940) else Color.Transparent)
+                            .background(if (isSelected) LexaAccent.copy(alpha = 0.13f) else Color.Transparent)
                             .animateContentSize(spring(stiffness = 500f))
                             .padding(horizontal = if (isSelected) 15.dp else 13.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
