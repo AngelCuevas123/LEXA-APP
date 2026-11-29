@@ -107,7 +107,7 @@ fun LexaApp(
         containerColor = LexaBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            FloatingNavigationBar(selected = destination, onSelect = onDestinationSelected)
+            FloatingNavigationBar(selected = destination, onSelect = { onDestinationSelected(it.name) })
         }
     ) { innerPadding ->
         Box(
