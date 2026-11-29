@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,21 +59,27 @@ fun EvidenceScreen(ownerId: String) {
     val scope = rememberCoroutineScope()
     val evidenceSource = remember { EvidenceRemoteDataSource() }
     val casesSource = remember { CasesRemoteDataSource() }
+    // Los datos del formulario deben sobrevivir al retorno desde Cámara/Archivos,
+    // ya que Android puede recrear la Activity mientras otra app está abierta.
     var cases by remember { mutableStateOf<List<CaseRecord>>(emptyList()) }
-    var selectedCase by remember { mutableStateOf<CaseRecord?>(null) }
+    var selectedCaseId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedCase = cases.firstOrNull { it.id == selectedCaseId }
     var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedName by remember { mutableStateOf<String?>(null) }
-    var selectedMime by remember { mutableStateOf<String?>(null) }
-    var notes by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf<CaptureLocation?>(null) }
+    var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedMime by rememberSaveable { mutableStateOf<String?>(null) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var locationLatitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var locationLongitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    val location = if (locationLatitude != null && locationLongitude != null)
+        CaptureLocation(locationLatitude!!, locationLongitude!!) else null
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCaptureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         if (saved) {
             selectedUri = pendingCaptureUri
@@ -101,8 +108,11 @@ fun EvidenceScreen(ownerId: String) {
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            location = readLastLocation(context)
-            if (location == null) errorMessage = "No hay una ubicación reciente disponible."
+            readLastLocation(context).also { latest ->
+                locationLatitude = latest?.latitude
+                locationLongitude = latest?.longitude
+            }
+            if (locationLatitude == null || locationLongitude == null) errorMessage = "No hay una ubicación reciente disponible."
         } else errorMessage = "Permiso denegado. Puedes guardar la evidencia sin GPS."
     }
 
@@ -157,7 +167,7 @@ fun EvidenceScreen(ownerId: String) {
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         cases.forEach { item ->
-                            DropdownMenuItem(text = { Text(item.title) }, onClick = { selectedCase = item; expanded = false })
+                            DropdownMenuItem(text = { Text(item.title) }, onClick = { selectedCaseId = item.id; expanded = false })
                         }
                     }
                 }
@@ -282,8 +292,11 @@ fun EvidenceScreen(ownerId: String) {
                 TextButton(onClick = {
                     val permission = Manifest.permission.ACCESS_COARSE_LOCATION
                     if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-                        location = readLastLocation(context)
-                        if (location == null) errorMessage = "No hay una ubicación reciente disponible."
+                        readLastLocation(context).also { latest ->
+                            locationLatitude = latest?.latitude
+                            locationLongitude = latest?.longitude
+                        }
+                        if (locationLatitude == null || locationLongitude == null) errorMessage = "No hay una ubicación reciente disponible."
                     } else locationPermission.launch(permission)
                 }) {
                     Icon(Icons.Filled.GpsFixed, contentDescription = null, tint = LexaAccent)
@@ -330,7 +343,8 @@ fun EvidenceScreen(ownerId: String) {
                                 selectedName = null
                                 selectedMime = null
                                 notes = ""
-                                location = null
+                                locationLatitude = null
+                                locationLongitude = null
                                 evidenceItems = evidenceSource.getEvidence()
                             }.onFailure { errorMessage = it.message ?: "No se pudo guardar la evidencia." }
                             saving = false
