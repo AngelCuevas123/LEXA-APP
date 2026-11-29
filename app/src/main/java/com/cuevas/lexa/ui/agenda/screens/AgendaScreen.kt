@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -173,9 +174,7 @@ fun AgendaScreen(ownerId: String) {
         when (selectedFilter) {
             "Completados" -> item.isCompleted
             "Todos" -> true
-            else -> !item.isCompleted && runCatching {
-                !Instant.parse(item.dueAt).atZone(ZoneId.systemDefault()).toLocalDate().isBefore(today)
-            }.getOrDefault(false)
+            else -> !item.isCompleted
         }
     }.sortedBy { it.dueAt }
 
@@ -403,10 +402,12 @@ private fun AgendaItemCard(
     val due = runCatching { Instant.parse(item.dueAt).atZone(ZoneId.systemDefault()) }.getOrNull()
     val localDate = due?.toLocalDate()
     val today = LocalDate.now()
-    val dayLabel = when (localDate) {
-        today -> "HOY"
-        today.plusDays(1) -> "MAÑANA"
-        null -> "FECHA"
+    val dayLabel = when {
+        localDate == null -> "FECHA"
+        item.isCompleted -> "COMPLETADO"
+        localDate.isBefore(today) -> "VENCIDO"
+        localDate == today -> "HOY"
+        localDate == today.plusDays(1) -> "MAÑANA"
         else -> due?.format(agendaShortDateFormatter)?.uppercase(Locale("es", "MX")) ?: "FECHA"
     }
     Surface(
@@ -470,6 +471,7 @@ private fun AgendaItemCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateAgendaDialog(
     cases: List<CaseRecord>,
@@ -523,7 +525,7 @@ private fun CreateAgendaDialog(
                         Icon(Icons.Filled.CalendarMonth, contentDescription = null)
                         Spacer(Modifier.size(7.dp))
                         Text(
-                            selectedCase?.let { it.caseNumber?.takeIf(String::isNotBlank)?.let { number -> "$number · ${it.title}" } ?: it.title }
+                            selectedCase?.let { it.caseNumber?.takeIf { number -> number.isNotBlank() }?.let { number -> "$number · ${it.title}" } ?: it.title }
                                 ?: "Vincular a un expediente (opcional)",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
