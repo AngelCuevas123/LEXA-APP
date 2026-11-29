@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,7 +67,15 @@ fun EvidenceScreen(ownerId: String) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        if (saved) {
+            selectedUri = pendingCaptureUri
+            selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
+            errorMessage = null
+        }
+    }
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUri = uri
         selectedName = uri?.let { queryDisplayName(context, it) }
         errorMessage = null
@@ -140,18 +150,36 @@ fun EvidenceScreen(ownerId: String) {
                     minLines = 2, maxLines = 4, shape = RoundedCornerShape(12.dp)
                 )
                 Spacer(Modifier.height(12.dp))
-                Surface(
-                    color = LexaSurfaceSecondary.copy(alpha = 0.35f), shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            val file = File(context.cacheDir, "captures/lexa_capture_${System.currentTimeMillis()}.jpg")
+                            file.parentFile?.mkdirs()
+                            pendingCaptureUri = FileProvider.getUriForFile(
+                                context, "${context.packageName}.fileprovider", file
+                            )
+                            camera.launch(pendingCaptureUri)
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = LexaAccent)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Cámara", color = LexaText)
                     }
-                ) {
-                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(25.dp))
-                        Spacer(Modifier.height(7.dp))
-                        Text(selectedName ?: "Seleccionar fotografía o imagen", color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text("Toma una foto o elige un archivo de tu galería", color = LexaMuted, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = { documentPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "application/pdf")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LexaAccent)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Archivos", color = LexaText)
                     }
+                }
+                if (selectedName != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(selectedName.orEmpty(), color = LexaMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = {
