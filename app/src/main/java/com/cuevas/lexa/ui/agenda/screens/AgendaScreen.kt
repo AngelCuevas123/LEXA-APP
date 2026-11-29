@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.cuevas.lexa.data.notifications.AgendaNotifications
+import com.cuevas.lexa.ui.components.ProcessOverlay
 import com.cuevas.lexa.data.remote.AgendaRemoteDataSource
 import com.cuevas.lexa.data.remote.CasesRemoteDataSource
 import com.cuevas.lexa.data.remote.model.AgendaRecord
@@ -390,6 +391,8 @@ fun AgendaScreen(ownerId: String) {
         )
     }
 }
+
+    if (isSaving) ProcessOverlay("Guardando pendiente…")
 
 @Composable
 private fun AgendaItemCard(
