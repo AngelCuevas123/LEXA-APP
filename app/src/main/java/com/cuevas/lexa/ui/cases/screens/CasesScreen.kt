@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cuevas.lexa.ui.components.ProcessOverlay
 import com.cuevas.lexa.ui.cases.components.CaseCard
 import com.cuevas.lexa.ui.cases.components.CreateCaseDialog
 import com.cuevas.lexa.ui.cases.viewmodel.CasesViewModel
@@ -157,3 +158,5 @@ fun CasesScreen(ownerId: String) {
         )
     }
 }
+
+    if (state.isSaving) ProcessOverlay("Guardando expediente…")
