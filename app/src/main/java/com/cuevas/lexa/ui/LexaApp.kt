@@ -41,9 +41,12 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -86,7 +89,11 @@ private enum class LexaDestination(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun LexaApp(displayName: String = "Usuario") {
+fun LexaApp(
+    displayName: String = "Usuario",
+    onSignOut: () -> Unit = {},
+    signOutError: String? = null
+) {
     var selected by rememberSaveable { mutableStateOf(LexaDestination.Home.name) }
     val destination = LexaDestination.valueOf(selected)
 
@@ -142,7 +149,7 @@ fun LexaApp(displayName: String = "Usuario") {
                         emptyTitle = "Agenda despejada",
                         emptyDescription = "Tus próximos compromisos aparecerán aquí."
                     )
-                    LexaDestination.Settings -> SettingsScreen()
+                    LexaDestination.Settings -> SettingsScreen(onSignOut = onSignOut, signOutError = signOutError)
                 }
             }
         }
@@ -485,7 +492,8 @@ private fun ModuleScreen(
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(onSignOut: () -> Unit, signOutError: String?) {
+    var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -510,6 +518,53 @@ private fun SettingsScreen() {
         SettingsRow(Icons.Filled.Settings, "Apariencia", "Preferencias visuales")
         Spacer(Modifier.height(30.dp))
         Text("LEXA · Versión 1.0.0", color = LexaMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(28.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(15.dp))
+                .background(Color(0x3323232B))
+                .clickable { showSignOutConfirmation = true }
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Logout, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Cerrar sesión", color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Salir de tu cuenta en este dispositivo", color = LexaMuted, fontSize = 11.sp)
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
+        }
+    }
+
+    if (showSignOutConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirmation = false },
+            containerColor = LexaSurface,
+            titleContentColor = LexaText,
+            textContentColor = LexaMuted,
+            title = { Text("¿Cerrar sesión?") },
+            text = {
+                Column {
+                    Text("Tendrás que volver a iniciar sesión para acceder a LEXA.")
+                    if (!signOutError.isNullOrBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(signOutError, color = Color(0xFFFCA5A5), fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onSignOut) {
+                    Text("Cerrar sesión", color = LexaAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirmation = false }) {
+                    Text("Cancelar", color = LexaMuted)
+                }
+            }
+        )
     }
 }
 
