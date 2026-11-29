@@ -86,6 +86,7 @@ fun AuthRoot(
     var selectedDestination by rememberSaveable { mutableStateOf("Home") }
     var lastOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
     var lastDisplayName by rememberSaveable { mutableStateOf("Usuario") }
+    var lastEmail by rememberSaveable { mutableStateOf("") }
 
     // Deliberately not saveable: a newly created Activity must pass the biometric gate again.
     var unlockedOwnerId by remember { mutableStateOf<String?>(null) }
@@ -209,7 +210,10 @@ fun AuthRoot(
                                 loadingMessage = "Enviando enlace seguro…"
                                 passwordRecoveryMessage = null
                                 runCatching {
-                                    repository.sendPasswordRecovery("")
+                                    require(lastEmail.isNotBlank()) { "Vuelve a iniciar sesión para recuperar tu contraseña." }
+                                    repository.sendPasswordRecovery(lastEmail)
+                                }.onSuccess {
+                                    passwordRecoveryMessage = "Enviamos las instrucciones al correo de tu cuenta."
                                 }.onFailure {
                                     passwordRecoveryMessage = it.message ?: "No se pudo enviar el enlace de recuperación."
                                 }
@@ -235,6 +239,7 @@ fun AuthRoot(
                 SideEffect {
                     lastOwnerId = ownerId
                     lastDisplayName = displayName
+                    lastEmail = email
                 }
                 LexaApp(
                     displayName = displayName,
