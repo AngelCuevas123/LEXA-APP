@@ -73,7 +73,8 @@ fun AuthScreen(
     onGoogleSignIn: () -> Unit,
     onPasswordRecovery: (email: String) -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    infoMessage: String? = null
 ) {
     var mode by rememberSaveable { mutableStateOf(AuthMode.SignIn) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -227,6 +228,15 @@ acceso a LEXA."
             Text(
                 visibleError,
                 color = Color(0xFFFCA5A5),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
+        if (!infoMessage.isNullOrBlank()) {
+            Text(
+                infoMessage,
+                color = LexaAccent,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
