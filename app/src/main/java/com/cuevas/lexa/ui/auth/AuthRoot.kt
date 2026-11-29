@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,8 @@ fun AuthRoot() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var signOutError by remember { mutableStateOf<String?>(null) }
+    // Mantiene la sección activa aunque LexaApp se recomponga al volver de una actividad externa.
+    var selectedDestination by rememberSaveable { mutableStateOf("Home") }
 
     LaunchedEffect(client) {
         client.auth.sessionStatus.collect { status ->
@@ -70,6 +73,8 @@ fun AuthRoot() {
             LexaApp(
                 displayName = displayName,
                 ownerId = ownerId,
+                selectedDestination = selectedDestination,
+                onDestinationSelected = { selectedDestination = it },
                 signOutError = signOutError,
                 onSignOut = {
                     signOutError = null
