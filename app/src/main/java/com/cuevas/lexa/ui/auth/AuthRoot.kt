@@ -30,8 +30,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun AuthRoot(
     pendingEvidenceUri: Uri?,
+    pendingCapturedEvidenceUri: Uri?,
     onPickEvidence: () -> Unit,
-    onEvidenceHandled: () -> Unit
+    onTakeEvidencePhoto: (Uri) -> Unit,
+    onEvidenceHandled: () -> Unit,
+    onCaptureHandled: () -> Unit
 ) {
     if (!SupabaseClientProvider.isConfigured) {
         AuthScreen(
@@ -85,8 +88,11 @@ fun AuthRoot(
                     signOutError = signOutError,
                     onSignOut = handleSignOut,
                     pendingEvidenceUri = pendingEvidenceUri,
+                    pendingCapturedEvidenceUri = pendingCapturedEvidenceUri,
                     onPickEvidence = onPickEvidence,
-                    onEvidenceHandled = onEvidenceHandled
+                    onTakeEvidencePhoto = onTakeEvidencePhoto,
+                    onEvidenceHandled = onEvidenceHandled,
+                    onCaptureHandled = onCaptureHandled
                 )
             } else {
                 Box(
@@ -114,8 +120,11 @@ fun AuthRoot(
                 signOutError = signOutError,
                 onSignOut = handleSignOut,
                 pendingEvidenceUri = pendingEvidenceUri,
+                pendingCapturedEvidenceUri = pendingCapturedEvidenceUri,
                 onPickEvidence = onPickEvidence,
-                onEvidenceHandled = onEvidenceHandled
+                onTakeEvidencePhoto = onTakeEvidencePhoto,
+                onEvidenceHandled = onEvidenceHandled,
+                onCaptureHandled = onCaptureHandled
             )
         }
 
