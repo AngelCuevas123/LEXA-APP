@@ -19,6 +19,9 @@ class EvidenceRemoteDataSource {
         }
     }
 
+    suspend fun downloadEvidence(path: String): ByteArray =
+        client.storage.from("lexa-evidence").downloadAuthenticated(path)
+
     suspend fun createEvidence(value: NewEvidence): EvidenceRecord =
         client.from("lexa_evidence").insert(value) {
             select()
