@@ -3,7 +3,7 @@ package com.cuevas.lexa.ui.cases.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.cuevas.lexa.data.remote.model.CaseRecord
+import com.cuevas.lexa.domain.model.LegalCase
 import com.cuevas.lexa.data.repository.CasesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 data class CasesUiState(
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
-    val cases: List<CaseRecord> = emptyList(),
+    val cases: List<LegalCase> = emptyList(),
     val clientNames: Map<String, String> = emptyMap(),
     val error: String? = null,
     val message: String? = null
