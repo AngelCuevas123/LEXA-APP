@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.cuevas.lexa.ui.components.ProcessOverlay
 import com.cuevas.lexa.data.remote.CasesRemoteDataSource
 import com.cuevas.lexa.data.remote.EvidenceRemoteDataSource
 import com.cuevas.lexa.data.remote.model.CaseRecord
@@ -700,6 +701,14 @@ fun EvidenceScreen(
             }
         }
     }
+
+    val activeProcess = when {
+        saving -> savingStage
+        preparingFile -> "Preparando archivo…"
+        openingEvidenceId != null -> "Recuperando evidencia…"
+        else -> null
+    }
+    activeProcess?.let { ProcessOverlay(it) }
 }
 
 private fun mimeFromFileName(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
