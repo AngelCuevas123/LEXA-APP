@@ -87,6 +87,7 @@ fun EvidenceScreen(ownerId: String) {
         CaptureLocation(locationLatitude!!, locationLongitude!!) else null
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
+    var preparingFile by remember { mutableStateOf(false) }
     var savingStage by remember { mutableStateOf("Preparando archivo…") }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -107,27 +108,46 @@ fun EvidenceScreen(ownerId: String) {
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            runCatching {
-                val name = queryDisplayName(context, uri) ?: "archivo_${System.currentTimeMillis()}"
-                val mime = context.contentResolver.getType(uri)
-                    ?: throw IllegalArgumentException("No se pudo identificar el tipo de archivo.")
-                require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
-                    "Formato no admitido. Usa JPG, PNG, WEBP o PDF."
+            // La lectura/copia de proveedores externos puede tardar. Nunca bloquear
+            // el hilo principal: si Android devuelve una URI lenta, la pantalla sigue viva.
+            preparingFile = true
+            selectedUri = null
+            selectedName = null
+            selectedMime = null
+            errorMessage = null
+            successMessage = null
+            scope.launch {
+                try {
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    val prepared = withContext(Dispatchers.IO) {
+                        val name = queryDisplayName(context, uri)
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "archivo_${System.currentTimeMillis()}"
+                        val rawMime = context.contentResolver.getType(uri)
+                            ?.substringBefore(';')
+                            ?.trim()
+                            ?.lowercase()
+                        val mime = rawMime ?: mimeFromFileName(name)
+                        require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
+                            "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
+                        }
+                        val localUri = copyEvidenceToCache(context, uri, name)
+                        Triple(localUri, name, mime)
+                    }
+                    selectedUri = prepared.first
+                    selectedName = prepared.second
+                    selectedMime = prepared.third
+                    successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
+                } catch (error: Exception) {
+                    errorMessage = error.message ?: "No se pudo preparar el archivo seleccionado."
+                } finally {
+                    preparingFile = false
                 }
-                val localUri = copyEvidenceToCache(context, uri, name)
-                selectedUri = localUri
-                selectedName = name
-                selectedMime = mime
-                errorMessage = null
-                successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
-            }.onFailure {
-                errorMessage = it.message ?: "No se pudo preparar el archivo seleccionado."
             }
         }
     }
@@ -255,6 +275,7 @@ fun EvidenceScreen(ownerId: String) {
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
+                        enabled = !preparingFile && !saving,
                         onClick = {
                             val file = File(context.cacheDir, "captures/lexa_capture_${System.currentTimeMillis()}.jpg")
                             file.parentFile?.mkdirs()
@@ -272,13 +293,29 @@ fun EvidenceScreen(ownerId: String) {
                         Text("Cámara", color = LexaText)
                     }
                     OutlinedButton(
-                        onClick = { documentPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "application/pdf")) },
+                        enabled = !preparingFile && !saving,
+                        onClick = { documentPicker.launch(arrayOf("image/*", "application/pdf")) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LexaAccent)
                         Spacer(Modifier.width(6.dp))
                         Text("Archivos", color = LexaText)
+                    }
+                }
+                if (preparingFile) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            color = LexaAccent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text("Preparando archivo y generando vista previa…", color = LexaMuted, fontSize = 11.sp)
                     }
                 }
                 selectedUri?.let { previewUri ->
@@ -480,7 +517,7 @@ fun EvidenceScreen(ownerId: String) {
                             }
                         }
                     },
-                    enabled = !saving && cases.isNotEmpty(),
+                    enabled = !saving && !preparingFile && selectedUri != null && cases.isNotEmpty(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LexaAccent, contentColor = LexaText),
                     modifier = Modifier.fillMaxWidth().height(49.dp)
@@ -535,6 +572,14 @@ fun EvidenceScreen(ownerId: String) {
             }
         }
     }
+}
+
+private fun mimeFromFileName(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
+    "jpg", "jpeg" -> "image/jpeg"
+    "png" -> "image/png"
+    "webp" -> "image/webp"
+    "pdf" -> "application/pdf"
+    else -> null
 }
 
 private fun copyEvidenceToCache(context: Context, source: Uri, displayName: String): Uri {
