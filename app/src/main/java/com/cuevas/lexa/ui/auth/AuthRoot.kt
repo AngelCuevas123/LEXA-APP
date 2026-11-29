@@ -112,7 +112,10 @@ fun AuthRoot(
                 selectedDestination = selectedDestination,
                 onDestinationSelected = { selectedDestination = it },
                 signOutError = signOutError,
-                onSignOut = handleSignOut
+                onSignOut = handleSignOut,
+                pendingEvidenceUri = pendingEvidenceUri,
+                onPickEvidence = onPickEvidence,
+                onEvidenceHandled = onEvidenceHandled
             )
         }
 
