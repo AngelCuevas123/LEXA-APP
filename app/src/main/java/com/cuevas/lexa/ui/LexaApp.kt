@@ -84,6 +84,7 @@ import com.cuevas.lexa.ui.theme.LexaText
 import com.cuevas.lexa.ui.cases.screens.CasesScreen
 import com.cuevas.lexa.ui.evidence.screens.EvidenceScreen
 import com.cuevas.lexa.ui.agenda.screens.AgendaScreen
+import com.cuevas.lexa.ui.settings.SettingsScreen
 
 private enum class LexaDestination(val label: String, val icon: ImageVector) {
     Home("Inicio", Icons.Filled.Home),
@@ -106,7 +107,13 @@ fun LexaApp(
     onPickEvidence: () -> Unit,
     onTakeEvidencePhoto: (Uri) -> Unit,
     onEvidenceHandled: () -> Unit,
-    onCaptureHandled: () -> Unit
+    onCaptureHandled: () -> Unit,
+    isLightTheme: Boolean,
+    onThemeChanged: (Boolean) -> Unit,
+    onRequestBiometric: (String, String, (Boolean, String?) -> Unit) -> Unit,
+    onBiometricEnabledChanged: (Boolean) -> Unit,
+    onPasswordRecovery: () -> Unit,
+    passwordRecoveryMessage: String?
 ) {
     // El estado de navegación vive en AuthRoot para sobrevivir al desmontaje temporal de esta pantalla.
     val destination = LexaDestination.values().firstOrNull { it.name == selectedDestination }
@@ -151,7 +158,17 @@ fun LexaApp(
                         onCaptureHandled = onCaptureHandled
                     )
                     LexaDestination.Agenda -> AgendaScreen(ownerId = ownerId)
-                    LexaDestination.Settings -> SettingsScreen(onSignOut = onSignOut, signOutError = signOutError)
+                    LexaDestination.Settings -> SettingsScreen(
+                        ownerId = ownerId,
+                        isLightTheme = isLightTheme,
+                        onThemeChanged = onThemeChanged,
+                        onRequestBiometric = onRequestBiometric,
+                        onBiometricEnabledChanged = onBiometricEnabledChanged,
+                        onPasswordRecovery = onPasswordRecovery,
+                        passwordRecoveryMessage = passwordRecoveryMessage,
+                        signOutError = signOutError,
+                        onSignOut = onSignOut
+                    )
                 }
             }
         }
@@ -493,100 +510,3 @@ private fun ModuleScreen(
     }
 }
 
-@Composable
-private fun SettingsScreen(onSignOut: () -> Unit, signOutError: String?) {
-    var showSignOutConfirmation by rememberSaveable { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 30.dp, bottom = 24.dp)
-    ) {
-        Text("LEXA", color = LexaAccent, fontSize = 11.sp, letterSpacing = 2.5.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(9.dp))
-        Text("Ajustes", color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text("Preferencias de tu espacio de trabajo.", color = LexaMuted, fontSize = 13.sp)
-        Spacer(Modifier.height(29.dp))
-        Text("CUENTA Y SEGURIDAD", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        SettingsRow(Icons.Filled.Lock, "Privacidad y seguridad", "Acceso biométrico y protección")
-        SettingsRow(Icons.Filled.NotificationsNone, "Notificaciones", "Recordatorios de agenda")
-        Spacer(Modifier.height(22.dp))
-        Hairline()
-        Spacer(Modifier.height(22.dp))
-        Text("APLICACIÓN", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        SettingsRow(Icons.Filled.Settings, "Apariencia", "Preferencias visuales")
-        Spacer(Modifier.height(30.dp))
-        Text("LEXA · Versión 1.0.0", color = LexaMuted, fontSize = 11.sp)
-        Spacer(Modifier.height(28.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(15.dp))
-                .background(Color(0x3323232B))
-                .clickable { showSignOutConfirmation = true }
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.Logout, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Cerrar sesión", color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("Salir de tu cuenta en este dispositivo", color = LexaMuted, fontSize = 11.sp)
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
-        }
-    }
-
-    if (showSignOutConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showSignOutConfirmation = false },
-            containerColor = LexaSurface,
-            titleContentColor = LexaText,
-            textContentColor = LexaMuted,
-            title = { Text("¿Cerrar sesión?") },
-            text = {
-                Column {
-                    Text("Tendrás que volver a iniciar sesión para acceder a LEXA.")
-                    if (!signOutError.isNullOrBlank()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(signOutError, color = Color(0xFFFCA5A5), fontSize = 12.sp)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onSignOut) {
-                    Text("Cerrar sesión", color = LexaAccent)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSignOutConfirmation = false }) {
-                    Text("Cancelar", color = LexaMuted)
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun SettingsRow(icon: ImageVector, title: String, description: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .background(Color(0x66232D3A))
-            .padding(horizontal = 14.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(description, color = LexaMuted, fontSize = 11.sp)
-        }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
-    }
-    Spacer(Modifier.height(7.dp))
-}
