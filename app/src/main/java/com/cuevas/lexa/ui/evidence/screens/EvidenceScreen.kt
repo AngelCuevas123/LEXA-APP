@@ -56,9 +56,10 @@ fun EvidenceScreen(ownerId: String) {
     var cases by remember { mutableStateOf<List<CaseRecord>>(emptyList()) }
     var selectedCase by remember { mutableStateOf<CaseRecord?>(null) }
     var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedName by remember { mutableStateOf<String?>(null) }
-    var notes by remember { mutableStateOf("") }
+    var selectedUriText by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedUri = remember(selectedUriText) { selectedUriText?.let(Uri::parse) }
+    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var notes by rememberSaveable { mutableStateOf("") }
     var location by remember { mutableStateOf<CaptureLocation?>(null) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -66,16 +67,29 @@ fun EvidenceScreen(ownerId: String) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
-    var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    // Se conserva la URI aunque Android destruya y recree la Activity al abrir la cámara.
+    var pendingCaptureUriText by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        if (saved) {
-            selectedUri = pendingCaptureUri
+        val captureUri = pendingCaptureUriText?.let(Uri::parse)
+        if (saved && captureUri != null) {
+            val captureFile = File(captureUri.path.orEmpty())
+            selectedUriText = captureUri.toString()
             selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
             errorMessage = null
+            if (!captureFile.exists()) {
+                errorMessage = "La cámara terminó, pero no se encontró la fotografía. Inténtalo de nuevo."
+                selectedUriText = null
+                selectedName = null
+            }
+        } else if (!saved) {
+            errorMessage = "La captura se canceló o la cámara no pudo guardar la fotografía."
+        } else {
+            errorMessage = "No se pudo recuperar la fotografía. Inténtalo de nuevo."
         }
+        pendingCaptureUriText = null
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedUri = uri
+        selectedUriText = uri?.toString()
         selectedName = uri?.let { queryDisplayName(context, it) }
         errorMessage = null
     }
@@ -157,7 +171,7 @@ fun EvidenceScreen(ownerId: String) {
                             val captureUri = FileProvider.getUriForFile(
                                 context, "${context.packageName}.fileprovider", file
                             )
-                            pendingCaptureUri = captureUri
+                            pendingCaptureUriText = captureUri.toString()
                             camera.launch(captureUri)
                         },
                         modifier = Modifier.weight(1f),
@@ -229,7 +243,7 @@ fun EvidenceScreen(ownerId: String) {
                                 )
                             }.onSuccess {
                                 successMessage = "Evidencia guardada y vinculada al expediente."
-                                selectedUri = null
+                                selectedUriText = null
                                 selectedName = null
                                 notes = ""
                                 location = null
