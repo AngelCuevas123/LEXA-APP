@@ -221,6 +221,48 @@ fun EvidenceScreen(
         }
     }
 
+    savedImagePreviewUri?.let { imageUri ->
+        Dialog(onDismissRequest = {
+            savedImagePreviewUri = null
+            savedImagePreviewName = null
+        }) {
+            Surface(
+                color = LexaSurface,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "EVIDENCIA GUARDADA",
+                            color = LexaText,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = {
+                            savedImagePreviewUri = null
+                            savedImagePreviewName = null
+                        }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Cerrar vista previa", tint = LexaMuted)
+                        }
+                    }
+                    AsyncImage(
+                        model = imageUri,
+                        contentDescription = "Imagen de evidencia guardada",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                    )
+                    Text(
+                        savedImagePreviewName.orEmpty(),
+                        color = LexaMuted,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .background(LexaBackground).padding(horizontal = 24.dp)
@@ -583,6 +625,74 @@ fun EvidenceScreen(
                             Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(5.dp))
                             Text("SHA-256 · ${item.sha256.take(16)}…", color = LexaMuted, fontSize = 9.sp)
+                        }
+                        TextButton(
+                            enabled = openingEvidenceId == null,
+                            onClick = {
+                                val openingScope = activityScope
+                                if (openingScope == null) {
+                                    errorMessage = "No se pudo iniciar la vista previa. Vuelve a abrir la pantalla."
+                                    return@TextButton
+                                }
+                                openingScope.launch {
+                                    openingEvidenceId = item.id
+                                    errorMessage = null
+                                    try {
+                                        val downloadedFile = withTimeout(60_000) {
+                                            withContext(Dispatchers.IO) {
+                                                val bytes = evidenceSource.downloadEvidence(item.filePath)
+                                                require(bytes.isNotEmpty()) { "El archivo descargado está vacío." }
+                                                val extension = when (item.mimeType) {
+                                                    "application/pdf" -> ".pdf"
+                                                    "image/jpeg" -> ".jpg"
+                                                    "image/png" -> ".png"
+                                                    "image/webp" -> ".webp"
+                                                    else -> ".bin"
+                                                }
+                                                val directory = File(context.filesDir, "evidence/downloaded").apply { mkdirs() }
+                                                val safeId = item.id.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                                                File(directory, "$safeId$extension").also { file ->
+                                                    file.outputStream().use { output -> output.write(bytes) }
+                                                }
+                                            }
+                                        }
+                                        val localUri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            downloadedFile
+                                        )
+                                        if (item.mimeType.startsWith("image/")) {
+                                            savedImagePreviewUri = localUri
+                                            savedImagePreviewName = item.fileName
+                                        } else {
+                                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                setDataAndType(localUri, item.mimeType)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                clipData = ClipData.newUri(context.contentResolver, item.fileName, localUri)
+                                            }
+                                            context.startActivity(Intent.createChooser(viewIntent, "Abrir documento"))
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        errorMessage = error.message ?: "No se pudo recuperar la evidencia guardada."
+                                    } finally {
+                                        openingEvidenceId = null
+                                    }
+                                }
+                            }
+                        ) {
+                            if (openingEvidenceId == item.id) {
+                                CircularProgressIndicator(
+                                    color = LexaAccent,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text("Abriendo…", color = LexaAccent)
+                            } else {
+                                Text("Ver archivo", color = LexaAccent)
+                            }
                         }
                     }
                 }
