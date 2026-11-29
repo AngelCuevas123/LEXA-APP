@@ -1,3 +1,20 @@
+-- Requisito para la llave foránea compuesta de evidencia.
+-- id ya es PK; esta restricción permite validar también que el expediente
+-- pertenece al mismo usuario que la evidencia.
+do $$
+begin
+    if not exists (
+        select 1
+        from pg_constraint
+        where conrelid = 'public.lexa_cases'::regclass
+          and conname = 'lexa_cases_id_owner_unique'
+    ) then
+        alter table public.lexa_cases
+            add constraint lexa_cases_id_owner_unique unique (id, owner_id);
+    end if;
+end
+$$;
+
 create table if not exists public.lexa_evidence (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null references auth.users(id) on delete cascade,
