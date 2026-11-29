@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.cuevas.lexa.data.supabase.SupabaseClientProvider
-import com.cuevas.lexa.ui.LexaApp
+import com.cuevas.lexa.ui.auth.AuthRoot
 import com.cuevas.lexa.ui.theme.LEXATheme
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LEXATheme {
-                LexaApp()
+                AuthRoot()
             }
         }
     }
