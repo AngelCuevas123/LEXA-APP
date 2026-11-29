@@ -113,46 +113,43 @@ fun EvidenceScreen(
     }
     LaunchedEffect(pendingDocumentUri) {
         val uri = pendingDocumentUri ?: return@LaunchedEffect
-        // The ActivityResult launcher is owned by LexaApp, outside AnimatedContent.
-        onDocumentHandled()
         preparingFile = true
         selectedUri = null
         selectedName = null
         selectedMime = null
         errorMessage = null
         successMessage = null
-        scope.launch {
-            try {
-                runCatching {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
-                val prepared = withContext(Dispatchers.IO) {
-                    val name = queryDisplayName(context, uri)
-                        ?.takeIf { it.isNotBlank() }
-                        ?: "archivo_${System.currentTimeMillis()}"
-                    val rawMime = context.contentResolver.getType(uri)
-                        ?.substringBefore(';')
-                        ?.trim()
-                        ?.lowercase()
-                    val mime = rawMime ?: mimeFromFileName(name)
-                    require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
-                        "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
-                    }
-                    val localUri = copyEvidenceToCache(context, uri, name)
-                    Triple(localUri, name, mime)
-                }
-                selectedUri = prepared.first
-                selectedName = prepared.second
-                selectedMime = prepared.third
-                successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
-            } catch (error: Exception) {
-                errorMessage = error.message ?: "No se pudo preparar el archivo seleccionado."
-            } finally {
-                preparingFile = false
+        try {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             }
+            val prepared = withContext(Dispatchers.IO) {
+                val name = queryDisplayName(context, uri)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "archivo_${System.currentTimeMillis()}"
+                val rawMime = context.contentResolver.getType(uri)
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.lowercase()
+                val mime = rawMime ?: mimeFromFileName(name)
+                require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
+                    "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
+                }
+                val localUri = copyEvidenceToCache(context, uri, name)
+                Triple(localUri, name, mime)
+            }
+            selectedUri = prepared.first
+            selectedName = prepared.second
+            selectedMime = prepared.third
+            successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "No se pudo preparar el archivo seleccionado."
+        } finally {
+            preparingFile = false
+            onDocumentHandled()
         }
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -475,7 +472,7 @@ fun EvidenceScreen(
 
                                 savingStage = "Subiendo archivo a almacenamiento…"
                                 withTimeout(60_000) {
-                                    withContext(Dispatchers.IO) { evidenceSource.uploadEvidence(path, bytes) }
+                                    withContext(Dispatchers.IO) { evidenceSource.uploadEvidence(path, bytes, mime) }
                                 }
 
                                 savingStage = "Registrando evidencia en el expediente…"
