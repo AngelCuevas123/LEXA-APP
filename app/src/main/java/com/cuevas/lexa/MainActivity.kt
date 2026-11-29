@@ -15,7 +15,18 @@ import com.cuevas.lexa.ui.theme.LEXATheme
 
 class MainActivity : ComponentActivity() {
     private val pendingEvidenceUri = mutableStateOf<Uri?>(null)
+    private val pendingCapturedEvidenceUri = mutableStateOf<Uri?>(null)
+    private val cameraRequestUri = mutableStateOf<Uri?>(null)
     private lateinit var evidencePicker: ActivityResultLauncher<Array<String>>
+    private lateinit var evidenceCamera: ActivityResultLauncher<Uri>
+
+    private val cameraPreferences by lazy {
+        getSharedPreferences("lexa_capture_state", MODE_PRIVATE)
+    }
+
+    private companion object {
+        const val PREF_CAMERA_REQUEST_URI = "camera_request_uri"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,6 +34,15 @@ class MainActivity : ComponentActivity() {
 
         evidencePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             pendingEvidenceUri.value = uri
+        }
+
+        cameraRequestUri.value = cameraPreferences.getString(PREF_CAMERA_REQUEST_URI, null)?.let(Uri::parse)
+        evidenceCamera = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+            val outputUri = cameraRequestUri.value
+                ?: cameraPreferences.getString(PREF_CAMERA_REQUEST_URI, null)?.let(Uri::parse)
+            pendingCapturedEvidenceUri.value = if (saved) outputUri else null
+            cameraRequestUri.value = null
+            cameraPreferences.edit().remove(PREF_CAMERA_REQUEST_URI).commit()
         }
 
         if (SupabaseClientProvider.isConfigured) {
@@ -33,11 +53,22 @@ class MainActivity : ComponentActivity() {
             LEXATheme {
                 AuthRoot(
                     pendingEvidenceUri = pendingEvidenceUri.value,
+                    pendingCapturedEvidenceUri = pendingCapturedEvidenceUri.value,
                     onPickEvidence = {
                         evidencePicker.launch(arrayOf("image/*", "application/pdf"))
                     },
+                    onTakeEvidencePhoto = { uri ->
+                        cameraRequestUri.value = uri
+                        cameraPreferences.edit()
+                            .putString(PREF_CAMERA_REQUEST_URI, uri.toString())
+                            .commit()
+                        evidenceCamera.launch(uri)
+                    },
                     onEvidenceHandled = {
                         pendingEvidenceUri.value = null
+                    },
+                    onCaptureHandled = {
+                        pendingCapturedEvidenceUri.value = null
                     }
                 )
             }
