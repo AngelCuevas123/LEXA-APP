@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -73,7 +74,7 @@ fun EvidenceScreen(ownerId: String) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val captureUri = pendingCaptureUriText?.let(Uri::parse)
         if (saved && captureUri != null) {
-            val captureFile = pendingCapturePath?.let(::File)
+            val captureFile = pendingCapturePath?.let { File(it) }
             selectedUriText = captureUri.toString()
             selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
             errorMessage = null
