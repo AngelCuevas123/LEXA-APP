@@ -96,7 +96,7 @@ class MainActivity : FragmentActivity() {
                 var showIntro by remember { mutableStateOf(savedInstanceState == null) }
                 LaunchedEffect(Unit) {
                     if (showIntro) {
-                        delay(2100)
+                        delay(3550)
                         showIntro = false
                     }
                 }
@@ -134,7 +134,7 @@ class MainActivity : FragmentActivity() {
                 }
                 AnimatedVisibility(
                     visible = showIntro,
-                    exit = fadeOut(animationSpec = tween(480))
+                    exit = fadeOut(animationSpec = tween(650))
                 ) {
                     LexaLaunchIntro()
                 }
