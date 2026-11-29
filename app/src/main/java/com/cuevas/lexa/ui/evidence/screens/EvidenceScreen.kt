@@ -64,7 +64,14 @@ fun EvidenceScreen(ownerId: String) {
     // Los datos del formulario deben sobrevivir al retorno desde Cámara/Archivos,
     // ya que Android puede recrear la Activity mientras otra app está abierta.
     var cases by remember { mutableStateOf<List<CaseRecord>>(emptyList()) }
-    var selectedCaseId by rememberSaveable { mutableStateOf<String?>(null) }
+    // La selección del expediente se guarda fuera del estado de Compose para
+    // sobrevivir incluso si Android destruye el proceso al abrir Cámara o Archivos.
+    val selectionPreferences = remember(ownerId) {
+        context.getSharedPreferences("lexa_evidence_form", Context.MODE_PRIVATE)
+    }
+    var selectedCaseId by remember(ownerId) {
+        mutableStateOf(selectionPreferences.getString("selected_case_$ownerId", null))
+    }
     val selectedCase = cases.firstOrNull { it.id == selectedCaseId }
     var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
     var selectedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -203,7 +210,16 @@ fun EvidenceScreen(ownerId: String) {
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         cases.forEach { item ->
-                            DropdownMenuItem(text = { Text(item.title) }, onClick = { selectedCaseId = item.id; expanded = false })
+                            DropdownMenuItem(
+                                text = { Text(item.title) },
+                                onClick = {
+                                    selectedCaseId = item.id
+                                    selectionPreferences.edit()
+                                        .putString("selected_case_$ownerId", item.id)
+                                        .apply()
+                                    expanded = false
+                                }
+                            )
                         }
                     }
                 }
