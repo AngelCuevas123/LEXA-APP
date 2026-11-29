@@ -355,14 +355,14 @@ private fun HomeScreen(
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Agenda despejada",
+                    "Tus pendientes, a la mano",
                     color = LexaText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    "Tus próximos compromisos aparecerán aquí.",
+                    "Consulta audiencias, citas y recordatorios desde Agenda.",
                     color = LexaMuted,
                     fontSize = 11.sp,
                     lineHeight = 16.sp
