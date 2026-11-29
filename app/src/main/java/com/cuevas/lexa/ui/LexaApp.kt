@@ -41,19 +41,17 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,12 +63,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.cuevas.lexa.ui.theme.LexaAccent
 import com.cuevas.lexa.ui.theme.LexaBackground
 import com.cuevas.lexa.ui.theme.LexaBorder
@@ -88,7 +86,7 @@ private enum class LexaDestination(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun LexaApp() {
+fun LexaApp(displayName: String = "Usuario") {
     var selected by rememberSaveable { mutableStateOf(LexaDestination.Home.name) }
     val destination = LexaDestination.valueOf(selected)
 
@@ -96,10 +94,7 @@ fun LexaApp() {
         containerColor = LexaBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            FloatingNavigationBar(
-                selected = destination,
-                onSelect = { selected = it.name }
-            )
+            FloatingNavigationBar(selected = destination, onSelect = { selected = it.name })
         }
     ) { innerPadding ->
         Box(
@@ -111,45 +106,41 @@ fun LexaApp() {
             AnimatedContent(
                 targetState = destination,
                 transitionSpec = {
-                    (fadeIn(tween(220)) + slideInHorizontally(
-                        animationSpec = tween(260),
-                        initialOffsetX = { it / 18 }
-                    )) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(
-                        animationSpec = tween(180),
-                        targetOffsetX = { -it / 24 }
-                    ))
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 22 }) togetherWith
+                        (fadeOut(tween(150)) + slideOutHorizontally(tween(190)) { -it / 28 })
                 },
                 label = "lexa_screen_transition"
             ) { screen ->
                 when (screen) {
                     LexaDestination.Home -> HomeScreen(
+                        displayName = displayName,
                         onOpenCases = { selected = LexaDestination.Cases.name },
                         onOpenEvidence = { selected = LexaDestination.Evidence.name },
                         onOpenAgenda = { selected = LexaDestination.Agenda.name }
                     )
                     LexaDestination.Cases -> ModuleScreen(
                         title = "Expedientes",
-                        subtitle = "Organiza tus asuntos y mantén la información de cada cliente en un solo lugar.",
+                        subtitle = "Clientes, asuntos y seguimiento en un solo espacio.",
                         icon = Icons.Filled.FolderOpen,
                         action = "Nuevo expediente",
-                        emptyTitle = "Aún no hay expedientes",
-                        emptyDescription = "Cuando registres un asunto, aparecerá aquí."
+                        emptyTitle = "Todavía no hay expedientes",
+                        emptyDescription = "Los asuntos que registres aparecerán aquí."
                     )
                     LexaDestination.Evidence -> ModuleScreen(
                         title = "Evidencias",
-                        subtitle = "Documenta archivos, fotografías y registros asociados a tus asuntos.",
+                        subtitle = "Documentos y registros vinculados a tus expedientes.",
                         icon = Icons.Filled.CameraAlt,
-                        action = "Registrar evidencia",
-                        emptyTitle = "Tu archivo está vacío",
-                        emptyDescription = "Las evidencias que captures o importes se organizarán aquí."
+                        action = "Agregar evidencia",
+                        emptyTitle = "Sin evidencias",
+                        emptyDescription = "Los archivos que incorpores se organizarán en esta sección."
                     )
                     LexaDestination.Agenda -> ModuleScreen(
                         title = "Agenda",
-                        subtitle = "Ten presentes tus citas, audiencias y fechas importantes.",
+                        subtitle = "Audiencias, citas y fechas que requieren tu atención.",
                         icon = Icons.Filled.CalendarMonth,
                         action = "Nueva actividad",
-                        emptyTitle = "No tienes actividades",
-                        emptyDescription = "Tus próximos compromisos aparecerán en esta sección."
+                        emptyTitle = "Agenda despejada",
+                        emptyDescription = "Tus próximos compromisos aparecerán aquí."
                     )
                     LexaDestination.Settings -> SettingsScreen()
                 }
@@ -172,9 +163,9 @@ private fun FloatingNavigationBar(
     ) {
         Surface(
             shape = CircleShape,
-            color = Color(0xFF202A38),
-            border = BorderStroke(1.dp, Color(0xFF344154)),
-            shadowElevation = 14.dp
+            color = Color(0xE6222B38),
+            border = BorderStroke(1.dp, Color(0x663E4A5C)),
+            shadowElevation = 12.dp
         ) {
             Row(
                 modifier = Modifier.padding(6.dp),
@@ -193,7 +184,7 @@ private fun FloatingNavigationBar(
                     LaunchedEffect(tapCount) {
                         if (tapCount > 0) {
                             rotation.snapTo(-12f)
-                            rotation.animateTo(0f, animationSpec = spring(dampingRatio = 0.42f, stiffness = 420f))
+                            rotation.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 420f))
                         }
                     }
                     val itemColor by animateColorAsState(
@@ -201,14 +192,13 @@ private fun FloatingNavigationBar(
                         animationSpec = tween(180),
                         label = "nav_color"
                     )
-
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable { tapCount++; onSelect(destination) }
                             .semantics { contentDescription = destination.label }
-                            .background(if (isSelected) Color(0xFF38243A) else Color.Transparent)
-                            .animateContentSize(animationSpec = spring(stiffness = 500f))
+                            .background(if (isSelected) Color(0x443D2940) else Color.Transparent)
+                            .animateContentSize(spring(stiffness = 500f))
                             .padding(horizontal = if (isSelected) 15.dp else 13.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -217,20 +207,11 @@ private fun FloatingNavigationBar(
                             imageVector = destination.icon,
                             contentDescription = null,
                             tint = itemColor,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .scale(scale)
-                                .rotate(rotation.value)
+                            modifier = Modifier.size(22.dp).scale(scale).rotate(rotation.value)
                         )
                         if (isSelected) {
                             Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = destination.label,
-                                color = LexaText,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
+                            Text(destination.label, color = LexaText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -241,6 +222,7 @@ private fun FloatingNavigationBar(
 
 @Composable
 private fun HomeScreen(
+    displayName: String,
     onOpenCases: () -> Unit,
     onOpenEvidence: () -> Unit,
     onOpenAgenda: () -> Unit
@@ -249,200 +231,99 @@ private fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp)
-            .padding(top = 22.dp, bottom = 18.dp)
+            .padding(horizontal = 24.dp)
+            .padding(top = 26.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "LEXA",
-                    color = LexaAccent,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp
-                )
-                Text(
-                    "Tu espacio jurídico",
-                    color = LexaText,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Column(Modifier.weight(1f)) {
+                Text("LEXA", color = LexaAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("Hola, $displayName", color = LexaText, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                Text("Este es tu espacio de trabajo.", color = LexaMuted, fontSize = 13.sp)
             }
             Surface(
                 shape = CircleShape,
-                color = LexaSurface,
-                border = BorderStroke(1.dp, LexaBorder),
-                modifier = Modifier.size(46.dp)
+                color = Color(0x662B3544),
+                border = BorderStroke(1.dp, Color(0x553E4A5C)),
+                modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.NotificationsNone,
-                        contentDescription = "Notificaciones",
-                        tint = LexaText,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Icon(Icons.Filled.NotificationsNone, contentDescription = "Notificaciones", tint = LexaText, modifier = Modifier.size(21.dp))
                 }
             }
         }
 
+        Spacer(Modifier.height(34.dp))
+        Text("VISTA GENERAL", color = LexaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+        Spacer(Modifier.height(15.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Metric("00", "Expedientes")
+            Spacer(Modifier.width(28.dp))
+            Metric("00", "Pendientes")
+            Spacer(Modifier.width(28.dp))
+            Metric("00", "Archivos")
+        }
+        Spacer(Modifier.height(17.dp))
+        Text("Los datos de tu actividad se mostrarán aquí.", color = LexaMuted, fontSize = 11.sp)
         Spacer(Modifier.height(28.dp))
-        Text("Hola 👋", color = LexaMuted, fontSize = 14.sp)
-        Text(
-            "¿Qué vamos a resolver hoy?",
-            color = LexaText,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(18.dp))
+        Hairline()
+        Spacer(Modifier.height(25.dp))
 
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = LexaSurface,
-            border = BorderStroke(1.dp, LexaBorder)
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("RESUMEN GENERAL", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Tu actividad", color = LexaText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Surface(shape = CircleShape, color = Color(0xFF38243A)) {
-                        Icon(Icons.Filled.FolderOpen, null, tint = LexaAccent, modifier = Modifier.padding(10.dp).size(20.dp))
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryMetric("Expedientes", "0", Modifier.weight(1f))
-                    SummaryMetric("Pendientes", "0", Modifier.weight(1f))
-                    SummaryMetric("Evidencias", "0", Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "Tus registros aparecerán aquí conforme uses LEXA.",
-                    color = LexaMuted,
-                    fontSize = 11.sp
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Accesos", color = LexaText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text("Continúa donde lo necesitas.", color = LexaMuted, fontSize = 12.sp)
             }
         }
+        Spacer(Modifier.height(13.dp))
+        WorkspaceLink(Icons.Filled.FolderOpen, "Expedientes", "Clientes y asuntos", onOpenCases)
+        WorkspaceLink(Icons.Filled.CameraAlt, "Evidencias", "Documentos y registros", onOpenEvidence)
+        WorkspaceLink(Icons.Filled.CalendarMonth, "Agenda", "Citas y fechas importantes", onOpenAgenda)
 
-        Spacer(Modifier.height(28.dp))
-        SectionHeading("Accesos rápidos", "Ir a una sección")
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickAction(
-                title = "Expedientes",
-                detail = "Casos y clientes",
-                icon = Icons.Filled.FolderOpen,
-                modifier = Modifier.weight(1f),
-                onClick = onOpenCases
-            )
-            QuickAction(
-                title = "Evidencias",
-                detail = "Archivos y fotos",
-                icon = Icons.Filled.CameraAlt,
-                modifier = Modifier.weight(1f),
-                onClick = onOpenEvidence
-            )
-        }
+        Hairline()
+        Spacer(Modifier.height(24.dp))
+        Text("PRÓXIMO COMPROMISO", color = LexaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(12.dp))
-        QuickAction(
-            title = "Agenda",
-            detail = "Citas y fechas importantes",
-            icon = Icons.Filled.CalendarMonth,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onOpenAgenda,
-            horizontal = true
-        )
-
-        Spacer(Modifier.height(28.dp))
-        SectionHeading("Próximamente", "Tu siguiente actividad")
-        Spacer(Modifier.height(14.dp))
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = LexaSurface,
-            border = BorderStroke(1.dp, LexaBorder)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(shape = RoundedCornerShape(14.dp), color = LexaSurfaceSecondary) {
-                    Icon(Icons.Filled.CalendarMonth, null, tint = LexaMuted, modifier = Modifier.padding(12.dp).size(22.dp))
-                }
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text("Sin actividades programadas", color = LexaText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Spacer(Modifier.height(3.dp))
-                    Text("Cuando agregues una actividad, la verás aquí.", color = LexaMuted, fontSize = 12.sp)
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+        Text("Sin actividades próximas", color = LexaText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(4.dp))
+        Text("Cuando registres una cita o audiencia, aparecerá en este espacio.", color = LexaMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 
 @Composable
-private fun SummaryMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(value, color = LexaText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = LexaMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Metric(value: String, label: String) {
+    Column {
+        Text(value, color = LexaText, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = LexaMuted, fontSize = 10.sp)
     }
 }
 
 @Composable
-private fun SectionHeading(title: String, subtitle: String) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(title, color = LexaText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(subtitle, color = LexaMuted, fontSize = 11.sp)
-    }
+private fun Hairline() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(LexaBorder.copy(alpha = 0.65f)))
 }
 
 @Composable
-private fun QuickAction(
-    title: String,
-    detail: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    horizontal: Boolean = false
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = LexaSurface,
-        border = BorderStroke(1.dp, LexaBorder)
+private fun WorkspaceLink(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .background(Color(0x66232D3A))
+            .padding(horizontal = 14.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (horizontal) {
-            Row(
-                modifier = Modifier.padding(17.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ActionIcon(icon)
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(title, color = LexaText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text(detail, color = LexaMuted, fontSize = 11.sp)
-                }
-                Icon(Icons.Filled.ChevronRight, null, tint = LexaMuted)
-            }
-        } else {
-            Column(Modifier.padding(16.dp)) {
-                ActionIcon(icon)
-                Spacer(Modifier.height(17.dp))
-                Text(title, color = LexaText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Spacer(Modifier.height(3.dp))
-                Text(detail, color = LexaMuted, fontSize = 11.sp)
-            }
+        Icon(icon, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = LexaMuted, fontSize = 11.sp)
         }
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
     }
-}
-
-@Composable
-private fun ActionIcon(icon: ImageVector) {
-    Surface(shape = RoundedCornerShape(13.dp), color = Color(0xFF38243A)) {
-        Icon(icon, null, tint = LexaAccent, modifier = Modifier.padding(11.dp).size(21.dp))
-    }
+    Spacer(Modifier.height(7.dp))
 }
 
 @Composable
@@ -458,43 +339,38 @@ private fun ModuleScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp)
-            .padding(top = 28.dp, bottom = 20.dp)
+            .padding(horizontal = 24.dp)
+            .padding(top = 30.dp, bottom = 24.dp)
     ) {
-        Text("LEXA / ESPACIO DE TRABAJO", color = LexaAccent, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+        Text("LEXA", color = LexaAccent, fontSize = 11.sp, letterSpacing = 2.5.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
-        Text(title, color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(7.dp))
         Text(subtitle, color = LexaMuted, fontSize = 13.sp, lineHeight = 19.sp)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(23.dp))
         Button(
             onClick = { },
             enabled = false,
-            shape = RoundedCornerShape(15.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = LexaAccent, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().height(52.dp)
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LexaAccent.copy(alpha = 0.45f),
+                contentColor = LexaText,
+                disabledContainerColor = LexaSurfaceSecondary.copy(alpha = 0.65f),
+                disabledContentColor = LexaMuted
+            ),
+            modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
-            Icon(Icons.Filled.Add, null)
+            Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("$action · Próximamente", fontWeight = FontWeight.SemiBold)
+            Text(action, fontWeight = FontWeight.Medium)
         }
-        Spacer(Modifier.height(28.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = LexaSurface,
-            border = BorderStroke(1.dp, LexaBorder)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 34.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Surface(shape = CircleShape, color = LexaSurfaceSecondary) {
-                    Icon(icon, null, tint = LexaAccent, modifier = Modifier.padding(19.dp).size(30.dp))
-                }
-                Spacer(Modifier.height(18.dp))
-                Text(emptyTitle, color = LexaText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(48.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(icon, contentDescription = null, tint = LexaMuted.copy(alpha = 0.8f), modifier = Modifier.size(34.dp))
+                Spacer(Modifier.height(17.dp))
+                Text(emptyTitle, color = LexaText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
                 Text(emptyDescription, color = LexaMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
@@ -507,53 +383,46 @@ private fun SettingsScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp)
-            .padding(top = 28.dp, bottom = 20.dp)
+            .padding(horizontal = 24.dp)
+            .padding(top = 30.dp, bottom = 24.dp)
     ) {
-        Text("LEXA / PERSONALIZACIÓN", color = LexaAccent, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+        Text("LEXA", color = LexaAccent, fontSize = 11.sp, letterSpacing = 2.5.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
-        Text("Ajustes", color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Configura tu espacio de trabajo y seguridad.", color = LexaMuted, fontSize = 13.sp)
-        Spacer(Modifier.height(25.dp))
-        Text("PREFERENCIAS", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+        Text("Ajustes", color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Preferencias de tu espacio de trabajo.", color = LexaMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(29.dp))
+        Text("CUENTA Y SEGURIDAD", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        SettingsRow(Icons.Filled.Lock, "Privacidad y seguridad", "Bloqueo biométrico y protección")
-        SettingsRow(Icons.Filled.NotificationsNone, "Notificaciones", "Recordatorios y avisos")
-        SettingsRow(Icons.Filled.Settings, "Apariencia", "Interfaz y preferencias visuales")
-        Spacer(Modifier.height(24.dp))
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = LexaSurface,
-            border = BorderStroke(1.dp, LexaBorder)
-        ) {
-            Column(Modifier.padding(18.dp)) {
-                Text("LEXA", color = LexaAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Spacer(Modifier.height(5.dp))
-                Text("Versión 1.0.0 · Construyendo tu espacio jurídico.", color = LexaMuted, fontSize = 11.sp)
-            }
-        }
+        SettingsRow(Icons.Filled.Lock, "Privacidad y seguridad", "Acceso biométrico y protección")
+        SettingsRow(Icons.Filled.NotificationsNone, "Notificaciones", "Recordatorios de agenda")
+        Spacer(Modifier.height(22.dp))
+        Hairline()
+        Spacer(Modifier.height(22.dp))
+        Text("APLICACIÓN", color = LexaMuted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        SettingsRow(Icons.Filled.Settings, "Apariencia", "Preferencias visuales")
+        Spacer(Modifier.height(30.dp))
+        Text("LEXA · Versión 1.0.0", color = LexaMuted, fontSize = 11.sp)
     }
 }
 
 @Composable
 private fun SettingsRow(icon: ImageVector, title: String, description: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
-        shape = RoundedCornerShape(17.dp),
-        color = LexaSurface,
-        border = BorderStroke(1.dp, LexaBorder)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(15.dp))
+            .background(Color(0x66232D3A))
+            .padding(horizontal = 14.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, null, tint = LexaAccent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(description, color = LexaMuted, fontSize = 11.sp)
-            }
-            Icon(Icons.Filled.ChevronRight, null, tint = LexaMuted)
+        Icon(icon, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = LexaMuted, fontSize = 11.sp)
         }
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = LexaMuted, modifier = Modifier.size(18.dp))
     }
+    Spacer(Modifier.height(7.dp))
 }
