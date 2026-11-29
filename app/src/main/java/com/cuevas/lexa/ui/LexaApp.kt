@@ -101,8 +101,11 @@ fun LexaApp(
     onSignOut: () -> Unit = {},
     signOutError: String? = null,
     pendingEvidenceUri: Uri?,
+    pendingCapturedEvidenceUri: Uri?,
     onPickEvidence: () -> Unit,
-    onEvidenceHandled: () -> Unit
+    onTakeEvidencePhoto: (Uri) -> Unit,
+    onEvidenceHandled: () -> Unit,
+    onCaptureHandled: () -> Unit
 ) {
     // El estado de navegación vive en AuthRoot para sobrevivir al desmontaje temporal de esta pantalla.
     val destination = LexaDestination.values().firstOrNull { it.name == selectedDestination }
@@ -140,8 +143,11 @@ fun LexaApp(
                     LexaDestination.Evidence -> EvidenceScreen(
                         ownerId = ownerId,
                         pendingDocumentUri = pendingEvidenceUri,
+                        pendingCaptureUri = pendingCapturedEvidenceUri,
                         onPickDocument = onPickEvidence,
-                        onDocumentHandled = onEvidenceHandled
+                        onTakePhoto = onTakeEvidencePhoto,
+                        onDocumentHandled = onEvidenceHandled,
+                        onCaptureHandled = onCaptureHandled
                     )
                     LexaDestination.Agenda -> ModuleScreen(
                         title = "Agenda",
