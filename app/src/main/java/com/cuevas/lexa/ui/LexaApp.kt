@@ -1,5 +1,8 @@
 package com.cuevas.lexa.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -103,6 +106,14 @@ fun LexaApp(
     val destination = LexaDestination.values().firstOrNull { it.name == selectedDestination }
         ?: LexaDestination.Home
 
+    // Keep the picker registered above AnimatedContent, whose child screens can be recreated.
+    var pendingEvidenceDocument by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val evidenceDocumentPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        pendingEvidenceDocument = uri
+    }
+
     Scaffold(
         containerColor = LexaBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -132,7 +143,14 @@ fun LexaApp(
                         onOpenAgenda = { onDestinationSelected(LexaDestination.Agenda.name) }
                     )
                     LexaDestination.Cases -> CasesScreen(ownerId = ownerId)
-                    LexaDestination.Evidence -> EvidenceScreen(ownerId = ownerId)
+                    LexaDestination.Evidence -> EvidenceScreen(
+                        ownerId = ownerId,
+                        pendingDocumentUri = pendingEvidenceDocument,
+                        onPickDocument = {
+                            evidenceDocumentPicker.launch(arrayOf("image/*", "application/pdf"))
+                        },
+                        onDocumentHandled = { pendingEvidenceDocument = null }
+                    )
                     LexaDestination.Agenda -> ModuleScreen(
                         title = "Agenda",
                         subtitle = "Audiencias, citas y fechas que requieren tu atención.",
