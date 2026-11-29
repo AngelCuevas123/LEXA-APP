@@ -232,152 +232,159 @@ private fun HomeScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .padding(top = 22.dp, bottom = 28.dp)
+            .padding(top = 24.dp, bottom = 30.dp)
     ) {
-        // Brand bar: independent from the greeting so it stays balanced.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 3.dp, height = 25.dp)
-                        .clip(CircleShape)
-                        .background(LexaAccent)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "LEXA",
-                    color = LexaText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.2.sp
-                )
-                Spacer(Modifier.width(11.dp))
-                Box(Modifier.width(1.dp).height(17.dp).background(LexaBorder))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "ESPACIO JURÍDICO",
-                    color = LexaMuted,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.1.sp,
-                    maxLines = 1
-                )
-            }
-            Surface(
-                shape = CircleShape,
-                color = Color(0x662B3544),
-                border = BorderStroke(1.dp, Color(0x553E4A5C)),
-                modifier = Modifier.size(43.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.NotificationsNone,
-                        contentDescription = "Notificaciones",
-                        tint = LexaText,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(38.dp))
-        Text(
-            "BIENVENIDO DE NUEVO",
-            color = LexaAccent,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.8.sp
-        )
-        Spacer(Modifier.height(9.dp))
-        Text(
-            "Hola,",
-            color = LexaMuted,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Medium
-        )
-        Text(
-            displayName,
-            color = LexaText,
-            fontSize = 31.sp,
-            lineHeight = 36.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            "Este es tu espacio de trabajo.",
-            color = LexaMuted,
-            fontSize = 13.sp
-        )
-
-        Spacer(Modifier.height(36.dp))
+        // Marca discreta: el contenido, no el encabezado, lleva el peso visual.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "VISTA GENERAL",
-                color = LexaMuted,
-                fontSize = 10.sp,
+                "LEXA",
+                color = LexaText,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.7.sp,
-                modifier = Modifier.weight(1f)
+                letterSpacing = 3.4.sp
             )
-            Text("RESUMEN", color = LexaMuted.copy(alpha = 0.7f), fontSize = 9.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(LexaAccent)
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "ESPACIO JURÍDICO",
+                color = LexaMuted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.15.sp
+            )
         }
-        Spacer(Modifier.height(16.dp))
+
+        Spacer(Modifier.height(48.dp))
+        Text(
+            "Hola,",
+            color = LexaMuted,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Normal
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            displayName,
+            color = LexaText,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Aquí tienes lo que necesitas tener a la mano.",
+            color = LexaMuted,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
+
+        Spacer(Modifier.height(42.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Metric("00", "Expedientes", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(35.dp).background(LexaBorder))
-            Metric("00", "Pendientes", Modifier.weight(1f).padding(start = 17.dp))
-            Box(Modifier.width(1.dp).height(35.dp).background(LexaBorder))
-            Metric("00", "Archivos", Modifier.weight(1f).padding(start = 17.dp))
+            Text(
+                "HERRAMIENTAS",
+                color = LexaMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.6.sp
+            )
+            Spacer(Modifier.weight(1f))
+            Text("03", color = LexaMuted.copy(alpha = 0.65f), fontSize = 10.sp)
         }
-        Spacer(Modifier.height(13.dp))
-        Text("Tu actividad reciente aparecerá en este resumen.", color = LexaMuted, fontSize = 11.sp)
-        Spacer(Modifier.height(27.dp))
+        Spacer(Modifier.height(10.dp))
         Hairline()
-        Spacer(Modifier.height(25.dp))
-
-        Column {
-            Text("Accesos", color = LexaText, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(3.dp))
-            Text("Entra directamente a tus herramientas.", color = LexaMuted, fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(14.dp))
         WorkspaceLink(Icons.Filled.FolderOpen, "Expedientes", "Clientes y asuntos", onOpenCases)
-        WorkspaceLink(Icons.Filled.CameraAlt, "Evidencias", "Documentos y registros", onOpenEvidence)
-        WorkspaceLink(Icons.Filled.CalendarMonth, "Agenda", "Citas y fechas importantes", onOpenAgenda)
-
-        Spacer(Modifier.height(14.dp))
         Hairline()
-        Spacer(Modifier.height(24.dp))
+        WorkspaceLink(Icons.Filled.CameraAlt, "Evidencias", "Documentos y registros", onOpenEvidence)
+        Hairline()
+        WorkspaceLink(Icons.Filled.CalendarMonth, "Agenda", "Citas y fechas importantes", onOpenAgenda)
+        Hairline()
+
+        Spacer(Modifier.height(38.dp))
         Text(
-            "PRÓXIMO COMPROMISO",
+            "PARA HOY",
             color = LexaMuted,
             fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.6.sp
         )
-        Spacer(Modifier.height(12.dp))
-        Text("Sin actividades próximas", color = LexaText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(15.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(13.dp))
+                .background(LexaSurface.copy(alpha = 0.58f))
+                .padding(horizontal = 16.dp, vertical = 17.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(LexaSurfaceSecondary.copy(alpha = 0.8f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.CalendarMonth,
+                    contentDescription = null,
+                    tint = LexaAccent,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Agenda despejada",
+                    color = LexaText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "Tus próximos compromisos aparecerán aquí.",
+                    color = LexaMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(35.dp))
         Text(
-            "Cuando registres una cita o audiencia, aparecerá en este espacio.",
+            "ACTIVIDAD RECIENTE",
             color = LexaMuted,
-            fontSize = 12.sp,
-            lineHeight = 18.sp
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.6.sp
         )
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .width(2.dp)
+                    .height(30.dp)
+                    .clip(CircleShape)
+                    .background(LexaBorder)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Todavía no hay movimientos registrados.",
+                color = LexaMuted,
+                fontSize = 12.sp
+            )
+        }
     }
 }
 
