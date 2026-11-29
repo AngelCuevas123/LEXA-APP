@@ -284,6 +284,7 @@ fun AuthRoot(
                 SideEffect {
                     lastOwnerId = null
                     lastDisplayName = "Usuario"
+                    lastEmail = ""
                     selectedDestination = "Home"
                 }
                 AuthScreen(
