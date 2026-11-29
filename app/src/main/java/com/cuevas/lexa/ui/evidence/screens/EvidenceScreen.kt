@@ -69,14 +69,15 @@ fun EvidenceScreen(ownerId: String) {
 
     // Se conserva la URI aunque Android destruya y recree la Activity al abrir la cámara.
     var pendingCaptureUriText by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCapturePath by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val captureUri = pendingCaptureUriText?.let(Uri::parse)
         if (saved && captureUri != null) {
-            val captureFile = File(captureUri.path.orEmpty())
+            val captureFile = pendingCapturePath?.let(::File)
             selectedUriText = captureUri.toString()
             selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
             errorMessage = null
-            if (!captureFile.exists()) {
+            if (captureFile == null || !captureFile.exists() || captureFile.length() == 0L) {
                 errorMessage = "La cámara terminó, pero no se encontró la fotografía. Inténtalo de nuevo."
                 selectedUriText = null
                 selectedName = null
@@ -87,6 +88,7 @@ fun EvidenceScreen(ownerId: String) {
             errorMessage = "No se pudo recuperar la fotografía. Inténtalo de nuevo."
         }
         pendingCaptureUriText = null
+        pendingCapturePath = null
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selectedUriText = uri?.toString()
@@ -172,6 +174,7 @@ fun EvidenceScreen(ownerId: String) {
                                 context, "${context.packageName}.fileprovider", file
                             )
                             pendingCaptureUriText = captureUri.toString()
+                            pendingCapturePath = file.absolutePath
                             camera.launch(captureUri)
                         },
                         modifier = Modifier.weight(1f),
