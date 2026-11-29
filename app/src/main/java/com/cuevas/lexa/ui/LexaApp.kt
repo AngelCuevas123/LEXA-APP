@@ -1,5 +1,6 @@
-import android.net.Uri
 package com.cuevas.lexa.ui
+
+import android.net.Uri
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
