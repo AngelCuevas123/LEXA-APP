@@ -155,10 +155,11 @@ fun EvidenceScreen(ownerId: String) {
                         onClick = {
                             val file = File(context.cacheDir, "captures/lexa_capture_${System.currentTimeMillis()}.jpg")
                             file.parentFile?.mkdirs()
-                            pendingCaptureUri = FileProvider.getUriForFile(
+                            val captureUri = FileProvider.getUriForFile(
                                 context, "${context.packageName}.fileprovider", file
                             )
-                            camera.launch(pendingCaptureUri)
+                            pendingCaptureUri = captureUri
+                            camera.launch(captureUri)
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
