@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,18 @@ fun AuthRoot() {
     var signOutError by remember { mutableStateOf<String?>(null) }
     // Mantiene la sección activa aunque LexaApp se recomponga al volver de una actividad externa.
     var selectedDestination by rememberSaveable { mutableStateOf("Home") }
+    // Conserva el espacio autenticado durante la reinicialización transitoria de Supabase
+    // (por ejemplo, cuando Android recrea la Activity al volver de Cámara o Archivos).
+    var lastOwnerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastDisplayName by rememberSaveable { mutableStateOf("Usuario") }
+
+    val handleSignOut: () -> Unit = {
+        signOutError = null
+        scope.launch {
+            runCatching { repository.signOut() }
+                .onFailure { signOutError = it.message ?: "No se pudo cerrar la sesión." }
+        }
+    }
 
     LaunchedEffect(client) {
         client.auth.sessionStatus.collect { status ->
@@ -58,11 +71,22 @@ fun AuthRoot() {
 
     when (val status = sessionStatus) {
         SessionStatus.Initializing -> {
-            Box(
-                modifier = Modifier.fillMaxSize().background(LexaBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = LexaAccent, strokeWidth = 2.dp)
+            if (!lastOwnerId.isNullOrBlank()) {
+                LexaApp(
+                    displayName = lastDisplayName,
+                    ownerId = lastOwnerId.orEmpty(),
+                    selectedDestination = selectedDestination,
+                    onDestinationSelected = { selectedDestination = it },
+                    signOutError = signOutError,
+                    onSignOut = handleSignOut
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(LexaBackground),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = LexaAccent, strokeWidth = 2.dp)
+                }
             }
         }
 
@@ -70,24 +94,27 @@ fun AuthRoot() {
             val email = status.session.user?.email.orEmpty()
             val ownerId = status.session.user?.id.orEmpty()
             val displayName = email.substringBefore("@").ifBlank { "Usuario" }
+            SideEffect {
+                lastOwnerId = ownerId
+                lastDisplayName = displayName
+            }
             LexaApp(
                 displayName = displayName,
                 ownerId = ownerId,
                 selectedDestination = selectedDestination,
                 onDestinationSelected = { selectedDestination = it },
                 signOutError = signOutError,
-                onSignOut = {
-                    signOutError = null
-                    scope.launch {
-                        runCatching { repository.signOut() }
-                            .onFailure { signOutError = it.message ?: "No se pudo cerrar la sesión." }
-                    }
-                }
+                onSignOut = handleSignOut
             )
         }
 
         is SessionStatus.NotAuthenticated,
         is SessionStatus.RefreshFailure -> {
+            SideEffect {
+                lastOwnerId = null
+                lastDisplayName = "Usuario"
+                selectedDestination = "Home"
+            }
             AuthScreen(
                 onSignIn = { email, password ->
                     scope.launch {
