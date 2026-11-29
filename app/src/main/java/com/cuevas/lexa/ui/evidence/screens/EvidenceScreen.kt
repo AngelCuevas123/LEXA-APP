@@ -11,6 +11,7 @@ import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +63,7 @@ fun EvidenceScreen(ownerId: String) {
     var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var selectedName by remember { mutableStateOf<String?>(null) }
+    var selectedMime by remember { mutableStateOf<String?>(null) }
     var notes by remember { mutableStateOf("") }
     var location by remember { mutableStateOf<CaptureLocation?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -71,13 +77,27 @@ fun EvidenceScreen(ownerId: String) {
         if (saved) {
             selectedUri = pendingCaptureUri
             selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
+            selectedMime = "image/jpeg"
             errorMessage = null
+            successMessage = "Fotografía lista para revisar. Pulsa Guardar evidencia para subirla."
+        } else {
+            errorMessage = "La captura se canceló o no pudo completarse."
         }
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedUri = uri
-        selectedName = uri?.let { queryDisplayName(context, it) }
-        errorMessage = null
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            selectedUri = uri
+            selectedName = queryDisplayName(context, uri) ?: "archivo_seleccionado"
+            selectedMime = context.contentResolver.getType(uri)
+            errorMessage = null
+            successMessage = "Archivo listo para revisar. Pulsa Guardar evidencia para subirlo."
+        }
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -177,9 +197,86 @@ fun EvidenceScreen(ownerId: String) {
                         Text("Archivos", color = LexaText)
                     }
                 }
-                if (selectedName != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(selectedName.orEmpty(), color = LexaMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                selectedUri?.let { previewUri ->
+                    Spacer(Modifier.height(14.dp))
+                    Surface(
+                        color = LexaSurfaceSecondary.copy(alpha = 0.42f),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, LexaBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "VISTA PREVIA",
+                                    color = LexaMuted,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        selectedUri = null
+                                        selectedName = null
+                                        selectedMime = null
+                                        successMessage = null
+                                        errorMessage = null
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Quitar archivo", tint = LexaMuted)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            if (selectedMime?.startsWith("image/") == true) {
+                                AsyncImage(
+                                    model = previewUri,
+                                    contentDescription = "Vista previa de $selectedName",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                                        .background(LexaBackground, RoundedCornerShape(10.dp))
+                                )
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        if (selectedMime == "application/pdf") Icons.Filled.PictureAsPdf else Icons.Filled.AttachFile,
+                                        contentDescription = null,
+                                        tint = LexaAccent,
+                                        modifier = Modifier.size(38.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            selectedName ?: "Archivo seleccionado",
+                                            color = LexaText,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            if (selectedMime == "application/pdf") "Documento PDF listo para subir"
+                                            else selectedMime ?: "Tipo de archivo",
+                                            color = LexaMuted,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                selectedName ?: "Archivo seleccionado",
+                                color = LexaMuted,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = {
@@ -211,7 +308,7 @@ fun EvidenceScreen(ownerId: String) {
                                     ?: throw IllegalStateException("No se pudo leer el archivo.")
                                 require(bytes.isNotEmpty()) { "El archivo está vacío." }
                                 require(bytes.size <= 20 * 1024 * 1024) { "El archivo supera el límite de 20 MB." }
-                                val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+                                val mime = selectedMime ?: context.contentResolver.getType(uri) ?: "application/octet-stream"
                                 require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
                                     "Formato no admitido. Usa JPG, PNG, WEBP o PDF."
                                 }
@@ -231,6 +328,7 @@ fun EvidenceScreen(ownerId: String) {
                                 successMessage = "Evidencia guardada y vinculada al expediente."
                                 selectedUri = null
                                 selectedName = null
+                                selectedMime = null
                                 notes = ""
                                 location = null
                                 evidenceItems = evidenceSource.getEvidence()
