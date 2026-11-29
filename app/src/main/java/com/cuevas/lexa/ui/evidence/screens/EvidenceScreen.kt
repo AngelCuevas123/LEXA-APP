@@ -49,6 +49,7 @@ import com.cuevas.lexa.data.remote.model.EvidenceRecord
 import com.cuevas.lexa.data.remote.model.NewEvidence
 import com.cuevas.lexa.ui.theme.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
@@ -84,6 +85,7 @@ fun EvidenceScreen(ownerId: String) {
         CaptureLocation(locationLatitude!!, locationLongitude!!) else null
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
+    var savingStage by remember { mutableStateOf("Preparando archivo…") }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -389,9 +391,10 @@ fun EvidenceScreen(ownerId: String) {
                         }
                         scope.launch {
                             saving = true
+                            savingStage = "Leyendo archivo…"
                             errorMessage = null
                             successMessage = null
-                            runCatching {
+                            try {
                                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                     ?: throw IllegalStateException("No se pudo leer el archivo.")
                                 require(bytes.isNotEmpty()) { "El archivo está vacío." }
@@ -403,16 +406,22 @@ fun EvidenceScreen(ownerId: String) {
                                 val fileName = selectedName ?: "evidencia_${System.currentTimeMillis()}"
                                 val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { b -> "%02x".format(b) }
                                 val path = "$ownerId/${UUID.randomUUID()}_${fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
-                                evidenceSource.uploadEvidence(path, bytes)
-                                evidenceSource.createEvidence(
-                                    NewEvidence(
-                                        ownerId = ownerId, caseId = case.id, filePath = path, fileName = fileName,
-                                        mimeType = mime, fileSize = bytes.size.toLong(), sha256 = hash,
-                                        notes = notes.trim().ifBlank { null }, latitude = location?.latitude,
-                                        longitude = location?.longitude, capturedAt = Instant.now().toString()
+
+                                savingStage = "Subiendo archivo a almacenamiento…"
+                                withTimeout(45_000) { evidenceSource.uploadEvidence(path, bytes) }
+
+                                savingStage = "Registrando evidencia en el expediente…"
+                                withTimeout(30_000) {
+                                    evidenceSource.createEvidence(
+                                        NewEvidence(
+                                            ownerId = ownerId, caseId = case.id, filePath = path, fileName = fileName,
+                                            mimeType = mime, fileSize = bytes.size.toLong(), sha256 = hash,
+                                            notes = notes.trim().ifBlank { null }, latitude = location?.latitude,
+                                            longitude = location?.longitude, capturedAt = Instant.now().toString()
+                                        )
                                     )
-                                )
-                            }.onSuccess {
+                                }
+
                                 successMessage = "Evidencia guardada y vinculada al expediente."
                                 selectedUri = null
                                 selectedName = null
@@ -420,9 +429,24 @@ fun EvidenceScreen(ownerId: String) {
                                 notes = ""
                                 locationLatitude = null
                                 locationLongitude = null
-                                evidenceItems = evidenceSource.getEvidence()
-                            }.onFailure { errorMessage = it.message ?: "No se pudo guardar la evidencia." }
-                            saving = false
+
+                                savingStage = "Actualizando registro…"
+                                runCatching {
+                                    withTimeout(15_000) { evidenceSource.getEvidence() }
+                                }.onSuccess { evidenceItems = it }
+                                    .onFailure {
+                                        errorMessage = "La evidencia se guardó, pero no se pudo actualizar la lista. Vuelve a entrar o actualiza la pantalla."
+                                    }
+                            } catch (error: Exception) {
+                                errorMessage = when (error) {
+                                    is kotlinx.coroutines.TimeoutCancellationException ->
+                                        "La operación tardó demasiado (${savingStage.lowercase()}). Revisa tu conexión e inténtalo de nuevo."
+                                    else -> error.message ?: "No se pudo guardar la evidencia."
+                                }
+                            } finally {
+                                saving = false
+                                savingStage = "Preparando archivo…"
+                            }
                         }
                     },
                     enabled = !saving && cases.isNotEmpty(),
@@ -433,7 +457,7 @@ fun EvidenceScreen(ownerId: String) {
                     if (saving) CircularProgressIndicator(color = LexaText, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                     else Icon(Icons.Filled.UploadFile, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (saving) "Guardando..." else "Guardar evidencia", fontWeight = FontWeight.SemiBold)
+                    Text(if (saving) savingStage else "Guardar evidencia", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (!errorMessage.isNullOrBlank()) {
                     Spacer(Modifier.height(9.dp))
