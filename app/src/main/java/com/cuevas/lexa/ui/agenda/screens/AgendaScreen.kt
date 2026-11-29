@@ -390,9 +390,9 @@ fun AgendaScreen(ownerId: String) {
             dismissButton = { TextButton(onClick = { deletingItem = null }) { Text("Cancelar", color = LexaMuted) } }
         )
     }
-}
 
     if (isSaving) ProcessOverlay("Guardando pendiente…")
+}
 
 @Composable
 private fun AgendaItemCard(
