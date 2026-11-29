@@ -45,7 +45,7 @@ class CasesRepository(
                     description = description?.trim()?.takeIf(String::isNotEmpty)
                 )
             ).toDomain()
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             runCatching { remote.deleteClient(client.id) }
             throw error
         }
