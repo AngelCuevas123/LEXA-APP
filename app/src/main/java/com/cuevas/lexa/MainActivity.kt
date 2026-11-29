@@ -3,6 +3,9 @@ package com.cuevas.lexa
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
+import androidx.core.view.WindowInsetsControllerCompat
 import com.cuevas.lexa.data.supabase.SupabaseClientProvider
 import com.cuevas.lexa.ui.auth.AuthRoot
 import com.cuevas.lexa.ui.components.LexaLaunchIntro
@@ -50,6 +54,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
 
         isLightTheme.value = themePreferences.getBoolean(PREF_LIGHT_THEME, false)
+        updateSystemBarAppearance(isLightTheme.value)
 
         evidencePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             pendingEvidenceUri.value = uri
@@ -96,9 +101,7 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                if (showIntro) {
-                    LexaLaunchIntro()
-                } else {
+                if (!showIntro) {
                     AuthRoot(
                         pendingEvidenceUri = pendingEvidenceUri.value,
                         pendingCapturedEvidenceUri = pendingCapturedEvidenceUri.value,
@@ -106,6 +109,7 @@ class MainActivity : FragmentActivity() {
                         onThemeChanged = { enabled ->
                             themePreferences.edit().putBoolean(PREF_LIGHT_THEME, enabled).apply()
                             isLightTheme.value = enabled
+                            updateSystemBarAppearance(enabled)
                         },
                         onRequestBiometric = { title, subtitle, callback ->
                             authenticateBiometric(title, subtitle, callback)
@@ -128,7 +132,20 @@ class MainActivity : FragmentActivity() {
                         }
                     )
                 }
+                AnimatedVisibility(
+                    visible = showIntro,
+                    exit = fadeOut(animationSpec = tween(480))
+                ) {
+                    LexaLaunchIntro()
+                }
             }
+        }
+    }
+
+    private fun updateSystemBarAppearance(light: Boolean) {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
     }
 
