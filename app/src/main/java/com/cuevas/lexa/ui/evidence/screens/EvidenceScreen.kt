@@ -457,7 +457,12 @@ fun EvidenceScreen(
                             errorMessage = "Selecciona un expediente y un archivo."
                             return@Button
                         }
-                        scope.launch {
+                        val uploadScope = activityScope
+                        if (uploadScope == null) {
+                            errorMessage = "No se pudo iniciar el proceso de guardado. Vuelve a abrir la pantalla."
+                            return@Button
+                        }
+                        uploadScope.launch {
                             saving = true
                             savingStage = "Leyendo archivo…"
                             errorMessage = null
@@ -516,6 +521,8 @@ fun EvidenceScreen(
                                     .onFailure {
                                         errorMessage = "La evidencia se guardó, pero no se pudo actualizar la lista. Vuelve a entrar o actualiza la pantalla."
                                     }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
                             } catch (error: Exception) {
                                 errorMessage = when (error) {
                                     is kotlinx.coroutines.TimeoutCancellationException ->
@@ -593,8 +600,8 @@ private fun mimeFromFileName(name: String): String? = when (name.substringAfterL
     else -> null
 }
 
-private fun copyEvidenceToCache(context: Context, source: Uri, displayName: String): Uri {
-    val directory = File(context.cacheDir, "captures").apply { mkdirs() }
+private fun copyEvidenceToPrivateStorage(context: Context, source: Uri, displayName: String): Uri {
+    val directory = File(context.filesDir, "evidence/drafts").apply { mkdirs() }
     val extension = displayName.substringAfterLast('.', "").takeIf { it.isNotBlank() }?.let { ".$it" }.orEmpty()
     val destination = File(directory, "picked_" + UUID.randomUUID() + extension)
     try {
@@ -625,6 +632,15 @@ private fun queryDisplayName(context: Context, uri: Uri): String? =
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     }
+
+private fun Context.findComponentActivity(): ComponentActivity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is ComponentActivity) return current
+        current = current.baseContext
+    }
+    return current as? ComponentActivity
+}
 
 @Suppress("MissingPermission")
 private fun readLastLocation(context: Context): CaptureLocation? = try {
