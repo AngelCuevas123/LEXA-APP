@@ -3,6 +3,7 @@ package com.cuevas.lexa.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -50,6 +51,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,11 +188,14 @@ private fun FloatingNavigationBar(
                         animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
                         label = "nav_scale"
                     )
-                    val rotation by animateFloatAsState(
-                        targetValue = if (isSelected) 0f else 0f,
-                        animationSpec = spring(stiffness = 500f),
-                        label = "nav_rotation"
-                    )
+                    var tapCount by remember(destination) { mutableIntStateOf(0) }
+                    val rotation = remember(destination) { Animatable(0f) }
+                    LaunchedEffect(tapCount) {
+                        if (tapCount > 0) {
+                            rotation.snapTo(-12f)
+                            rotation.animateTo(0f, animationSpec = spring(dampingRatio = 0.42f, stiffness = 420f))
+                        }
+                    }
                     val itemColor by animateColorAsState(
                         targetValue = if (isSelected) LexaAccent else LexaMuted,
                         animationSpec = tween(180),
@@ -199,7 +205,7 @@ private fun FloatingNavigationBar(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable { onSelect(destination) }
+                            .clickable { tapCount++; onSelect(destination) }
                             .semantics { contentDescription = destination.label }
                             .background(if (isSelected) Color(0xFF38243A) else Color.Transparent)
                             .animateContentSize(animationSpec = spring(stiffness = 500f))
@@ -214,7 +220,7 @@ private fun FloatingNavigationBar(
                             modifier = Modifier
                                 .size(22.dp)
                                 .scale(scale)
-                                .rotate(rotation)
+                                .rotate(rotation.value)
                         )
                         if (isSelected) {
                             Spacer(Modifier.width(8.dp))
@@ -463,13 +469,14 @@ private fun ModuleScreen(
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = { },
+            enabled = false,
             shape = RoundedCornerShape(15.dp),
             colors = ButtonDefaults.buttonColors(containerColor = LexaAccent, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
             Icon(Icons.Filled.Add, null)
             Spacer(Modifier.width(8.dp))
-            Text(action, fontWeight = FontWeight.SemiBold)
+            Text("$action · Próximamente", fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(28.dp))
         Surface(
@@ -531,7 +538,7 @@ private fun SettingsScreen() {
 @Composable
 private fun SettingsRow(icon: ImageVector, title: String, description: String) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable { },
+        modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
         shape = RoundedCornerShape(17.dp),
         color = LexaSurface,
         border = BorderStroke(1.dp, LexaBorder)
