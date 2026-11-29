@@ -1,13 +1,17 @@
 package com.cuevas.lexa.ui.evidence.screens
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
 import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +52,7 @@ import com.cuevas.lexa.data.remote.model.CaseRecord
 import com.cuevas.lexa.data.remote.model.EvidenceRecord
 import com.cuevas.lexa.data.remote.model.NewEvidence
 import com.cuevas.lexa.ui.theme.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,11 +67,14 @@ private data class CaptureLocation(val latitude: Double, val longitude: Double)
 fun EvidenceScreen(
     ownerId: String,
     pendingDocumentUri: Uri?,
+    pendingCaptureUri: Uri?,
     onPickDocument: () -> Unit,
-    onDocumentHandled: () -> Unit
+    onTakePhoto: (Uri) -> Unit,
+    onDocumentHandled: () -> Unit,
+    onCaptureHandled: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val activityScope = remember(context) { context.findComponentActivity()?.lifecycleScope }
     val evidenceSource = remember { EvidenceRemoteDataSource() }
     val casesSource = remember { CasesRemoteDataSource() }
     // Los datos del formulario deben sobrevivir al retorno desde Cámara/Archivos,
@@ -98,19 +106,9 @@ fun EvidenceScreen(
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showImagePreview by rememberSaveable { mutableStateOf(false) }
-
-    var pendingCaptureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        if (saved) {
-            selectedUri = pendingCaptureUri
-            selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
-            selectedMime = "image/jpeg"
-            errorMessage = null
-            successMessage = "Fotografía lista para revisar. Pulsa Guardar evidencia para subirla."
-        } else {
-            errorMessage = "La captura se canceló o no pudo completarse."
-        }
-    }
+    var savedImagePreviewUri by remember { mutableStateOf<Uri?>(null) }
+    var savedImagePreviewName by remember { mutableStateOf<String?>(null) }
+    var openingEvidenceId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pendingDocumentUri) {
         val uri = pendingDocumentUri ?: return@LaunchedEffect
         preparingFile = true
@@ -138,7 +136,7 @@ fun EvidenceScreen(
                 require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
                     "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
                 }
-                val localUri = copyEvidenceToCache(context, uri, name)
+                val localUri = copyEvidenceToPrivateStorage(context, uri, name)
                 Triple(localUri, name, mime)
             }
             selectedUri = prepared.first
@@ -152,6 +150,18 @@ fun EvidenceScreen(
             onDocumentHandled()
         }
     }
+    LaunchedEffect(pendingCaptureUri) {
+        val uri = pendingCaptureUri ?: return@LaunchedEffect
+        selectedUri = uri
+        selectedName = uri.lastPathSegment?.substringAfterLast('/')
+            ?.takeIf { it.isNotBlank() }
+            ?: "captura_lexa_${System.currentTimeMillis()}.jpg"
+        selectedMime = "image/jpeg"
+        errorMessage = null
+        successMessage = "Fotografía lista para revisar. Pulsa Guardar evidencia para subirla."
+        onCaptureHandled()
+    }
+
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             readLastLocation(context).also { latest ->
@@ -278,13 +288,12 @@ fun EvidenceScreen(
                     OutlinedButton(
                         enabled = !preparingFile && !saving,
                         onClick = {
-                            val file = File(context.cacheDir, "captures/lexa_capture_${System.currentTimeMillis()}.jpg")
-                            file.parentFile?.mkdirs()
+                            val directory = File(context.filesDir, "evidence/captures").apply { mkdirs() }
+                            val file = File(directory, "lexa_capture_${System.currentTimeMillis()}.jpg")
                             val captureUri = FileProvider.getUriForFile(
                                 context, "${context.packageName}.fileprovider", file
                             )
-                            pendingCaptureUri = captureUri
-                            camera.launch(captureUri)
+                            onTakePhoto(captureUri)
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
@@ -399,7 +408,8 @@ fun EvidenceScreen(
                                                             setDataAndType(previewUri, "application/pdf")
                                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                                         }
-                                                        context.startActivity(Intent.createChooser(viewIntent, "Abrir documento"))
+                                                        viewIntent.clipData = ClipData.newUri(context.contentResolver, selectedName, previewUri)
+                                                context.startActivity(Intent.createChooser(viewIntent, "Abrir documento"))
                                                     }.onFailure {
                                                         errorMessage = "No hay una aplicación disponible para visualizar PDF."
                                                     }
