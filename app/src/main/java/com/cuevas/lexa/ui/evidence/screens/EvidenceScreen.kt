@@ -59,7 +59,12 @@ import java.util.UUID
 private data class CaptureLocation(val latitude: Double, val longitude: Double)
 
 @Composable
-fun EvidenceScreen(ownerId: String) {
+fun EvidenceScreen(
+    ownerId: String,
+    pendingDocumentUri: Uri?,
+    onPickDocument: () -> Unit,
+    onDocumentHandled: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val evidenceSource = remember { EvidenceRemoteDataSource() }
@@ -106,48 +111,47 @@ fun EvidenceScreen(ownerId: String) {
             errorMessage = "La captura se canceló o no pudo completarse."
         }
     }
-    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            // La lectura/copia de proveedores externos puede tardar. Nunca bloquear
-            // el hilo principal: si Android devuelve una URI lenta, la pantalla sigue viva.
-            preparingFile = true
-            selectedUri = null
-            selectedName = null
-            selectedMime = null
-            errorMessage = null
-            successMessage = null
-            scope.launch {
-                try {
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(
-                            uri,
-                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
-                    }
-                    val prepared = withContext(Dispatchers.IO) {
-                        val name = queryDisplayName(context, uri)
-                            ?.takeIf { it.isNotBlank() }
-                            ?: "archivo_${System.currentTimeMillis()}"
-                        val rawMime = context.contentResolver.getType(uri)
-                            ?.substringBefore(';')
-                            ?.trim()
-                            ?.lowercase()
-                        val mime = rawMime ?: mimeFromFileName(name)
-                        require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
-                            "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
-                        }
-                        val localUri = copyEvidenceToCache(context, uri, name)
-                        Triple(localUri, name, mime)
-                    }
-                    selectedUri = prepared.first
-                    selectedName = prepared.second
-                    selectedMime = prepared.third
-                    successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
-                } catch (error: Exception) {
-                    errorMessage = error.message ?: "No se pudo preparar el archivo seleccionado."
-                } finally {
-                    preparingFile = false
+    LaunchedEffect(pendingDocumentUri) {
+        val uri = pendingDocumentUri ?: return@LaunchedEffect
+        // The ActivityResult launcher is owned by LexaApp, outside AnimatedContent.
+        onDocumentHandled()
+        preparingFile = true
+        selectedUri = null
+        selectedName = null
+        selectedMime = null
+        errorMessage = null
+        successMessage = null
+        scope.launch {
+            try {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
                 }
+                val prepared = withContext(Dispatchers.IO) {
+                    val name = queryDisplayName(context, uri)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "archivo_${System.currentTimeMillis()}"
+                    val rawMime = context.contentResolver.getType(uri)
+                        ?.substringBefore(';')
+                        ?.trim()
+                        ?.lowercase()
+                    val mime = rawMime ?: mimeFromFileName(name)
+                    require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
+                        "Formato no admitido (${mime ?: "desconocido"}). Usa JPG, PNG, WEBP o PDF."
+                    }
+                    val localUri = copyEvidenceToCache(context, uri, name)
+                    Triple(localUri, name, mime)
+                }
+                selectedUri = prepared.first
+                selectedName = prepared.second
+                selectedMime = prepared.third
+                successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "No se pudo preparar el archivo seleccionado."
+            } finally {
+                preparingFile = false
             }
         }
     }
@@ -294,7 +298,7 @@ fun EvidenceScreen(ownerId: String) {
                     }
                     OutlinedButton(
                         enabled = !preparingFile && !saving,
-                        onClick = { documentPicker.launch(arrayOf("image/*", "application/pdf")) },
+                        onClick = onPickDocument,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
