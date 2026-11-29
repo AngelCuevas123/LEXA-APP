@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,15 +46,20 @@ import com.cuevas.lexa.ui.theme.LexaMuted
 import com.cuevas.lexa.ui.theme.LexaText
 
 @Composable
-fun CasesScreen(
-    ownerId: String,
-    viewModel: CasesViewModel = viewModel(factory = remember { CasesViewModelFactory() })
-) {
+fun CasesScreen(ownerId: String) {
+    val factory = remember { CasesViewModelFactory() }
+    val viewModel: CasesViewModel = viewModel(factory = factory)
     val state by viewModel.uiState.collectAsState()
     var showCreateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(ownerId) {
         viewModel.load()
+    }
+    LaunchedEffect(state.message) {
+        if (state.message != null) {
+            showCreateDialog = false
+            viewModel.clearMessages()
+        }
     }
 
     Column(
@@ -70,7 +76,7 @@ fun CasesScreen(
         Spacer(Modifier.height(22.dp))
 
         Button(
-            onClick = { showCreateDialog = true },
+            onClick = { viewModel.clearMessages(); showCreateDialog = true },
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = LexaAccent, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -132,6 +138,7 @@ fun CasesScreen(
     if (showCreateDialog) {
         CreateCaseDialog(
             isSaving = state.isSaving,
+            errorMessage = state.error,
             onDismiss = {
                 showCreateDialog = false
                 viewModel.clearMessages()
@@ -147,7 +154,6 @@ fun CasesScreen(
                     area = area.ifBlank { "General" },
                     description = description
                 )
-                showCreateDialog = false
             }
         )
     }
