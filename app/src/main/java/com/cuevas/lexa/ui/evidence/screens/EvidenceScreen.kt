@@ -2,6 +2,7 @@ package com.cuevas.lexa.ui.evidence.screens
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.Uri
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CameraAlt
@@ -78,6 +80,7 @@ fun EvidenceScreen(ownerId: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var successMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var showImagePreview by rememberSaveable { mutableStateOf(false) }
 
     var pendingCaptureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
@@ -99,11 +102,22 @@ fun EvidenceScreen(ownerId: String) {
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            selectedUri = uri
-            selectedName = queryDisplayName(context, uri) ?: "archivo_seleccionado"
-            selectedMime = context.contentResolver.getType(uri)
-            errorMessage = null
-            successMessage = "Archivo listo para revisar. Pulsa Guardar evidencia para subirlo."
+            runCatching {
+                val name = queryDisplayName(context, uri) ?: "archivo_${System.currentTimeMillis()}"
+                val mime = context.contentResolver.getType(uri)
+                    ?: throw IllegalArgumentException("No se pudo identificar el tipo de archivo.")
+                require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
+                    "Formato no admitido. Usa JPG, PNG, WEBP o PDF."
+                }
+                val localUri = copyEvidenceToCache(context, uri, name)
+                selectedUri = localUri
+                selectedName = name
+                selectedMime = mime
+                errorMessage = null
+                successMessage = "Archivo preparado. Toca la vista previa para revisarlo antes de subirlo."
+            }.onFailure {
+                errorMessage = it.message ?: "No se pudo preparar el archivo seleccionado."
+            }
         }
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -123,6 +137,28 @@ fun EvidenceScreen(ownerId: String) {
             evidenceItems = evidenceSource.getEvidence()
         }.onFailure { errorMessage = it.message ?: "No se pudieron cargar los datos." }
         loading = false
+    }
+
+    if (showImagePreview && selectedUri != null) {
+        Dialog(onDismissRequest = { showImagePreview = false }) {
+            Surface(color = LexaSurface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("VISTA AMPLIADA", color = LexaText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { showImagePreview = false }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Cerrar vista previa", tint = LexaMuted)
+                        }
+                    }
+                    AsyncImage(
+                        model = selectedUri,
+                        contentDescription = "Imagen ampliada",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                    )
+                    Text(selectedName.orEmpty(), color = LexaMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
     }
 
     Column(
@@ -230,6 +266,7 @@ fun EvidenceScreen(ownerId: String) {
                                         selectedUri = null
                                         selectedName = null
                                         selectedMime = null
+                                        showImagePreview = false
                                         successMessage = null
                                         errorMessage = null
                                     },
@@ -242,11 +279,15 @@ fun EvidenceScreen(ownerId: String) {
                             if (selectedMime?.startsWith("image/") == true) {
                                 AsyncImage(
                                     model = previewUri,
-                                    contentDescription = "Vista previa de $selectedName",
+                                    contentDescription = "Toca para ampliar la imagen",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxWidth().height(190.dp)
                                         .background(LexaBackground, RoundedCornerShape(10.dp))
+                                        .clickable { showImagePreview = true }
                                 )
+                                TextButton(onClick = { showImagePreview = true }) {
+                                    Text("Ampliar imagen", color = LexaAccent)
+                                }
                             } else {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp),
@@ -269,11 +310,29 @@ fun EvidenceScreen(ownerId: String) {
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            if (selectedMime == "application/pdf") "Documento PDF listo para subir"
+                                            if (selectedMime == "application/pdf") "PDF listo para revisar"
                                             else selectedMime ?: "Tipo de archivo",
                                             color = LexaMuted,
                                             fontSize = 10.sp
                                         )
+                                        if (selectedMime == "application/pdf") {
+                                            TextButton(
+                                                onClick = {
+                                                    runCatching {
+                                                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                            setDataAndType(previewUri, "application/pdf")
+                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                        }
+                                                        context.startActivity(Intent.createChooser(viewIntent, "Abrir documento"))
+                                                    }.onFailure {
+                                                        errorMessage = "No hay una aplicación disponible para visualizar PDF."
+                                                    }
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+                                            ) {
+                                                Text("Abrir documento", color = LexaAccent)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -404,6 +463,34 @@ fun EvidenceScreen(ownerId: String) {
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
+}
+
+private fun copyEvidenceToCache(context: Context, source: Uri, displayName: String): Uri {
+    val directory = File(context.cacheDir, "captures").apply { mkdirs() }
+    val extension = displayName.substringAfterLast('.', "").takeIf { it.isNotBlank() }?.let { ".$it" }.orEmpty()
+    val destination = File(directory, "picked_" + UUID.randomUUID() + extension)
+    try {
+        val input = context.contentResolver.openInputStream(source)
+            ?: throw IllegalStateException("No se pudo abrir el archivo seleccionado.")
+        input.use { sourceStream ->
+            destination.outputStream().use { output ->
+                val buffer = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val count = sourceStream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 20L * 1024 * 1024) { "El archivo supera el límite de 20 MB." }
+                    output.write(buffer, 0, count)
+                }
+                require(total > 0) { "El archivo está vacío." }
+            }
+        }
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", destination)
+    } catch (error: Exception) {
+        destination.delete()
+        throw error
     }
 }
 
