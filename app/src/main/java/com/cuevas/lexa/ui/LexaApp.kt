@@ -79,6 +79,7 @@ import com.cuevas.lexa.ui.theme.LexaMuted
 import com.cuevas.lexa.ui.theme.LexaSurface
 import com.cuevas.lexa.ui.theme.LexaSurfaceSecondary
 import com.cuevas.lexa.ui.theme.LexaText
+import com.cuevas.lexa.ui.cases.screens.CasesScreen
 
 private enum class LexaDestination(val label: String, val icon: ImageVector) {
     Home("Inicio", Icons.Filled.Home),
@@ -91,6 +92,7 @@ private enum class LexaDestination(val label: String, val icon: ImageVector) {
 @Composable
 fun LexaApp(
     displayName: String = "Usuario",
+    ownerId: String,
     onSignOut: () -> Unit = {},
     signOutError: String? = null
 ) {
@@ -125,14 +127,7 @@ fun LexaApp(
                         onOpenEvidence = { selected = LexaDestination.Evidence.name },
                         onOpenAgenda = { selected = LexaDestination.Agenda.name }
                     )
-                    LexaDestination.Cases -> ModuleScreen(
-                        title = "Expedientes",
-                        subtitle = "Clientes, asuntos y seguimiento en un solo espacio.",
-                        icon = Icons.Filled.FolderOpen,
-                        action = "Nuevo expediente",
-                        emptyTitle = "Todavía no hay expedientes",
-                        emptyDescription = "Los asuntos que registres aparecerán aquí."
-                    )
+                    LexaDestination.Cases -> CasesScreen(ownerId = ownerId)
                     LexaDestination.Evidence -> ModuleScreen(
                         title = "Evidencias",
                         subtitle = "Documentos y registros vinculados a tus expedientes.",
