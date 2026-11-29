@@ -1,8 +1,5 @@
 package com.cuevas.lexa.ui
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -100,19 +97,14 @@ fun LexaApp(
     selectedDestination: String,
     onDestinationSelected: (String) -> Unit,
     onSignOut: () -> Unit = {},
-    signOutError: String? = null
+    signOutError: String? = null,
+    pendingEvidenceUri: Uri?,
+    onPickEvidence: () -> Unit,
+    onEvidenceHandled: () -> Unit
 ) {
     // El estado de navegación vive en AuthRoot para sobrevivir al desmontaje temporal de esta pantalla.
     val destination = LexaDestination.values().firstOrNull { it.name == selectedDestination }
         ?: LexaDestination.Home
-
-    // Keep the picker registered above AnimatedContent, whose child screens can be recreated.
-    var pendingEvidenceDocument by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val evidenceDocumentPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        pendingEvidenceDocument = uri
-    }
 
     Scaffold(
         containerColor = LexaBackground,
@@ -145,11 +137,9 @@ fun LexaApp(
                     LexaDestination.Cases -> CasesScreen(ownerId = ownerId)
                     LexaDestination.Evidence -> EvidenceScreen(
                         ownerId = ownerId,
-                        pendingDocumentUri = pendingEvidenceDocument,
-                        onPickDocument = {
-                            evidenceDocumentPicker.launch(arrayOf("image/*", "application/pdf"))
-                        },
-                        onDocumentHandled = { pendingEvidenceDocument = null }
+                        pendingDocumentUri = pendingEvidenceUri,
+                        onPickDocument = onPickEvidence,
+                        onDocumentHandled = onEvidenceHandled
                     )
                     LexaDestination.Agenda -> ModuleScreen(
                         title = "Agenda",
