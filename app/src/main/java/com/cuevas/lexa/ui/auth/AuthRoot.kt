@@ -1,5 +1,6 @@
 package com.cuevas.lexa.ui.auth
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import io.github.jan.supabase.auth.auth
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,11 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 
 @Composable
-fun AuthRoot() {
+fun AuthRoot(
+    pendingEvidenceUri: Uri?,
+    onPickEvidence: () -> Unit,
+    onEvidenceHandled: () -> Unit
+) {
     if (!SupabaseClientProvider.isConfigured) {
         AuthScreen(
             onSignIn = { _, _ -> },
@@ -78,7 +83,10 @@ fun AuthRoot() {
                     selectedDestination = selectedDestination,
                     onDestinationSelected = { selectedDestination = it },
                     signOutError = signOutError,
-                    onSignOut = handleSignOut
+                    onSignOut = handleSignOut,
+                    pendingEvidenceUri = pendingEvidenceUri,
+                    onPickEvidence = onPickEvidence,
+                    onEvidenceHandled = onEvidenceHandled
                 )
             } else {
                 Box(
