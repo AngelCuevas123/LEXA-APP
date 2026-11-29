@@ -83,6 +83,7 @@ import com.cuevas.lexa.ui.theme.LexaSurfaceSecondary
 import com.cuevas.lexa.ui.theme.LexaText
 import com.cuevas.lexa.ui.cases.screens.CasesScreen
 import com.cuevas.lexa.ui.evidence.screens.EvidenceScreen
+import com.cuevas.lexa.ui.agenda.screens.AgendaScreen
 
 private enum class LexaDestination(val label: String, val icon: ImageVector) {
     Home("Inicio", Icons.Filled.Home),
@@ -149,14 +150,7 @@ fun LexaApp(
                         onDocumentHandled = onEvidenceHandled,
                         onCaptureHandled = onCaptureHandled
                     )
-                    LexaDestination.Agenda -> ModuleScreen(
-                        title = "Agenda",
-                        subtitle = "Audiencias, citas y fechas que requieren tu atención.",
-                        icon = Icons.Filled.CalendarMonth,
-                        action = "Nueva actividad",
-                        emptyTitle = "Agenda despejada",
-                        emptyDescription = "Tus próximos compromisos aparecerán aquí."
-                    )
+                    LexaDestination.Agenda -> AgendaScreen(ownerId = ownerId)
                     LexaDestination.Settings -> SettingsScreen(onSignOut = onSignOut, signOutError = signOutError)
                 }
             }
