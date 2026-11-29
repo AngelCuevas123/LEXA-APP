@@ -227,7 +227,7 @@ fun AuthRoot(
                         modifier = Modifier.fillMaxSize().background(LexaBackground),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = LexaAccent, strokeWidth = 2.dp)
+                        ProcessOverlay("Restaurando tu sesión…")
                     }
                 }
             }
