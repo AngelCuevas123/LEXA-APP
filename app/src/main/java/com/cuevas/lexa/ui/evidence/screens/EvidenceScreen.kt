@@ -57,10 +57,11 @@ fun EvidenceScreen(ownerId: String) {
     var cases by remember { mutableStateOf<List<CaseRecord>>(emptyList()) }
     var selectedCase by remember { mutableStateOf<CaseRecord?>(null) }
     var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
-    var selectedUriText by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedUri = remember(selectedUriText) { selectedUriText?.let(Uri::parse) }
-    var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
-    var notes by rememberSaveable { mutableStateOf("") }
+    // La selección de documentos usa estado Compose normal: OpenDocument devuelve
+    // un permiso URI válido para esta sesión y no necesita serializarse como texto.
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedName by remember { mutableStateOf<String?>(null) }
+    var notes by remember { mutableStateOf("") }
     var location by remember { mutableStateOf<CaptureLocation?>(null) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -75,12 +76,12 @@ fun EvidenceScreen(ownerId: String) {
         val captureUri = pendingCaptureUriText?.let(Uri::parse)
         if (saved && captureUri != null) {
             val captureFile = pendingCapturePath?.let { File(it) }
-            selectedUriText = captureUri.toString()
+            selectedUri = captureUri
             selectedName = "captura_lexa_${System.currentTimeMillis()}.jpg"
             errorMessage = null
             if (captureFile == null || !captureFile.exists() || captureFile.length() == 0L) {
                 errorMessage = "La cámara terminó, pero no se encontró la fotografía. Inténtalo de nuevo."
-                selectedUriText = null
+                selectedUri = null
                 selectedName = null
             }
         } else if (!saved) {
@@ -92,7 +93,7 @@ fun EvidenceScreen(ownerId: String) {
         pendingCapturePath = null
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        selectedUriText = uri?.toString()
+        selectedUri = uri
         selectedName = uri?.let { queryDisplayName(context, it) }
         errorMessage = null
     }
@@ -247,7 +248,7 @@ fun EvidenceScreen(ownerId: String) {
                                 )
                             }.onSuccess {
                                 successMessage = "Evidencia guardada y vinculada al expediente."
-                                selectedUriText = null
+                                selectedUri = null
                                 selectedName = null
                                 notes = ""
                                 location = null
