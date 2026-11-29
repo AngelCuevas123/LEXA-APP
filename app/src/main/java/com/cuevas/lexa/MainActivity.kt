@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.cuevas.lexa.data.supabase.SupabaseClientProvider
+import io.github.jan.supabase.auth.handleDeeplinks
 import com.cuevas.lexa.ui.auth.AuthRoot
 import com.cuevas.lexa.ui.theme.LEXATheme
 
