@@ -20,6 +20,9 @@ import androidx.work.workDataOf
 import com.cuevas.lexa.MainActivity
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class AgendaReminderWorker(
@@ -48,7 +51,12 @@ class AgendaReminderWorker(
             openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val detail = listOf(caseTitle, dueLabel).filter { it.isNotBlank() }.joinToString(" · ")
+        val formattedDue = runCatching {
+            Instant.parse(dueLabel)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", Locale("es", "MX")))
+        }.getOrDefault(dueLabel)
+        val detail = listOf(caseTitle, formattedDue).filter { it.isNotBlank() }.joinToString(" · ")
         val notification = NotificationCompat.Builder(context, AgendaNotifications.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Recordatorio de LEXA")
@@ -61,7 +69,9 @@ class AgendaReminderWorker(
             .build()
 
         if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            NotificationManagerCompat.from(context).notify(eventId.hashCode(), notification)
+            runCatching {
+                NotificationManagerCompat.from(context).notify(eventId.hashCode(), notification)
+            }.onFailure { if (it !is SecurityException) throw it }
         }
         return Result.success()
     }
