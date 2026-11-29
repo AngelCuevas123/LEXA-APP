@@ -4,6 +4,7 @@ import com.cuevas.lexa.BuildConfig
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.postgrest.Postgrest
 
 /**
  * Central Supabase client configuration.
@@ -30,6 +31,7 @@ object SupabaseClientProvider {
                 scheme = "lexa"
                 flowType = FlowType.PKCE
             }
+            install(Postgrest)
         }
     }
 }
