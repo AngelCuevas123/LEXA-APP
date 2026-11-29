@@ -6,8 +6,6 @@ import com.cuevas.lexa.data.remote.model.NewCase
 import com.cuevas.lexa.data.remote.model.NewClient
 import com.cuevas.lexa.data.supabase.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.result.decodeList
-import io.github.jan.supabase.postgrest.result.decodeSingle
 
 /**
  * Remote source for the first LEXA workspace module.
