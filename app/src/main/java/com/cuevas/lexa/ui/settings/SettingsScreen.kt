@@ -302,7 +302,7 @@ fun SettingsScreen(
                 fontSize = 10.sp,
                 lineHeight = 15.sp,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-            }
+            )
         }
 
         Spacer(Modifier.height(30.dp))
