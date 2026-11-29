@@ -80,6 +80,7 @@ import com.cuevas.lexa.ui.theme.LexaSurface
 import com.cuevas.lexa.ui.theme.LexaSurfaceSecondary
 import com.cuevas.lexa.ui.theme.LexaText
 import com.cuevas.lexa.ui.cases.screens.CasesScreen
+import com.cuevas.lexa.ui.evidence.screens.EvidenceScreen
 
 private enum class LexaDestination(val label: String, val icon: ImageVector) {
     Home("Inicio", Icons.Filled.Home),
@@ -128,14 +129,7 @@ fun LexaApp(
                         onOpenAgenda = { selected = LexaDestination.Agenda.name }
                     )
                     LexaDestination.Cases -> CasesScreen(ownerId = ownerId)
-                    LexaDestination.Evidence -> ModuleScreen(
-                        title = "Evidencias",
-                        subtitle = "Documentos y registros vinculados a tus expedientes.",
-                        icon = Icons.Filled.CameraAlt,
-                        action = "Agregar evidencia",
-                        emptyTitle = "Sin evidencias",
-                        emptyDescription = "Los archivos que incorpores se organizarán en esta sección."
-                    )
+                    LexaDestination.Evidence -> EvidenceScreen(ownerId = ownerId)
                     LexaDestination.Agenda -> ModuleScreen(
                         title = "Agenda",
                         subtitle = "Audiencias, citas y fechas que requieren tu atención.",
