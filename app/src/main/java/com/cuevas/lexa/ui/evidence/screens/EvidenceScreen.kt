@@ -1,0 +1,283 @@
+package com.cuevas.lexa.ui.evidence.screens
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.cuevas.lexa.data.remote.CasesRemoteDataSource
+import com.cuevas.lexa.data.remote.EvidenceRemoteDataSource
+import com.cuevas.lexa.data.remote.model.CaseRecord
+import com.cuevas.lexa.data.remote.model.EvidenceRecord
+import com.cuevas.lexa.data.remote.model.NewEvidence
+import com.cuevas.lexa.ui.theme.*
+import kotlinx.coroutines.launch
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.UUID
+
+private data class CaptureLocation(val latitude: Double, val longitude: Double)
+
+@Composable
+fun EvidenceScreen(ownerId: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val evidenceSource = remember { EvidenceRemoteDataSource() }
+    val casesSource = remember { CasesRemoteDataSource() }
+    var cases by remember { mutableStateOf<List<CaseRecord>>(emptyList()) }
+    var selectedCase by remember { mutableStateOf<CaseRecord?>(null) }
+    var evidenceItems by remember { mutableStateOf<List<EvidenceRecord>>(emptyList()) }
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedName by remember { mutableStateOf<String?>(null) }
+    var notes by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf<CaptureLocation?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        selectedUri = uri
+        selectedName = uri?.let { queryDisplayName(context, it) }
+        errorMessage = null
+    }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            location = readLastLocation(context)
+            if (location == null) errorMessage = "No hay una ubicación reciente disponible."
+        } else errorMessage = "Permiso denegado. Puedes guardar la evidencia sin GPS."
+    }
+
+    LaunchedEffect(ownerId) {
+        loading = true
+        runCatching {
+            cases = casesSource.getCases()
+            evidenceItems = evidenceSource.getEvidence()
+        }.onFailure { errorMessage = it.message ?: "No se pudieron cargar los datos." }
+        loading = false
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .background(LexaBackground).padding(horizontal = 24.dp)
+            .padding(top = 30.dp, bottom = 28.dp)
+    ) {
+        Text("LEXA", color = LexaAccent, fontSize = 11.sp, letterSpacing = 2.5.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(9.dp))
+        Text("Evidencias", color = LexaText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(7.dp))
+        Text("Resguarda documentos y registros de tus expedientes.", color = LexaMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(22.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Lock, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Almacenamiento privado por cuenta", color = LexaMuted, fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(22.dp))
+
+        Surface(color = LexaSurface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(17.dp)) {
+                Text("NUEVA EVIDENCIA", color = LexaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.height(14.dp))
+                Box {
+                    Surface(
+                        color = LexaSurfaceSecondary.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LexaAccent)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                selectedCase?.let { c -> c.caseNumber?.takeIf { n -> n.isNotBlank() }?.let { n -> "$n · ${c.title}" } ?: c.title }
+                                    ?: "Selecciona un expediente",
+                                color = if (selectedCase == null) LexaMuted else LexaText,
+                                fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        cases.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.title) }, onClick = { selectedCase = item; expanded = false })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = notes, onValueChange = { notes = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Descripción o contexto") },
+                    placeholder = { Text("Describe qué contiene este archivo...") },
+                    minLines = 2, maxLines = 4, shape = RoundedCornerShape(12.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    color = LexaSurfaceSecondary.copy(alpha = 0.35f), shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }
+                ) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(25.dp))
+                        Spacer(Modifier.height(7.dp))
+                        Text(selectedName ?: "Seleccionar fotografía o imagen", color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text("Toma una foto o elige un archivo de tu galería", color = LexaMuted, fontSize = 10.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = {
+                    val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+                    if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+                        location = readLastLocation(context)
+                        if (location == null) errorMessage = "No hay una ubicación reciente disponible."
+                    } else locationPermission.launch(permission)
+                }) {
+                    Icon(Icons.Filled.GpsFixed, contentDescription = null, tint = LexaAccent)
+                    Text(if (location == null) "  Registrar ubicación" else "  Ubicación registrada", color = LexaText)
+                }
+                location?.let { Text("GPS aproximado: %.5f, %.5f".format(it.latitude, it.longitude), color = LexaMuted, fontSize = 10.sp) }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val uri = selectedUri
+                        val case = selectedCase
+                        if (uri == null || case == null) {
+                            errorMessage = "Selecciona un expediente y un archivo."
+                            return@Button
+                        }
+                        scope.launch {
+                            saving = true
+                            errorMessage = null
+                            successMessage = null
+                            runCatching {
+                                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                    ?: throw IllegalStateException("No se pudo leer el archivo.")
+                                require(bytes.isNotEmpty()) { "El archivo está vacío." }
+                                require(bytes.size <= 20 * 1024 * 1024) { "El archivo supera el límite de 20 MB." }
+                                val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+                                require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
+                                    "Formato no admitido. Usa JPG, PNG, WEBP o PDF."
+                                }
+                                val fileName = selectedName ?: "evidencia_${System.currentTimeMillis()}"
+                                val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { b -> "%02x".format(b) }
+                                val path = "$ownerId/${UUID.randomUUID()}_${fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
+                                evidenceSource.uploadEvidence(path, bytes)
+                                evidenceSource.createEvidence(
+                                    NewEvidence(
+                                        ownerId = ownerId, caseId = case.id, filePath = path, fileName = fileName,
+                                        mimeType = mime, fileSize = bytes.size.toLong(), sha256 = hash,
+                                        notes = notes.trim().ifBlank { null }, latitude = location?.latitude,
+                                        longitude = location?.longitude, capturedAt = Instant.now().toString()
+                                    )
+                                )
+                            }.onSuccess {
+                                successMessage = "Evidencia guardada y vinculada al expediente."
+                                selectedUri = null
+                                selectedName = null
+                                notes = ""
+                                location = null
+                                evidenceItems = evidenceSource.getEvidence()
+                            }.onFailure { errorMessage = it.message ?: "No se pudo guardar la evidencia." }
+                            saving = false
+                        }
+                    },
+                    enabled = !saving && cases.isNotEmpty(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = LexaAccent, contentColor = LexaText),
+                    modifier = Modifier.fillMaxWidth().height(49.dp)
+                ) {
+                    if (saving) CircularProgressIndicator(color = LexaText, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    else Icon(Icons.Filled.UploadFile, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (saving) "Guardando..." else "Guardar evidencia", fontWeight = FontWeight.SemiBold)
+                }
+                if (!errorMessage.isNullOrBlank()) {
+                    Spacer(Modifier.height(9.dp))
+                    Text(errorMessage.orEmpty(), color = androidx.compose.ui.graphics.Color(0xFFFCA5A5), fontSize = 11.sp)
+                }
+                if (!successMessage.isNullOrBlank()) {
+                    Spacer(Modifier.height(9.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = LexaSuccess, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(successMessage.orEmpty(), color = LexaSuccess, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("REGISTRO", color = LexaMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${evidenceItems.size} ARCHIVO(S)", color = LexaMuted, fontSize = 10.sp)
+        }
+        Spacer(Modifier.height(12.dp))
+        when {
+            loading -> Box(Modifier.fillMaxWidth().padding(25.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = LexaAccent, strokeWidth = 2.dp)
+            }
+            evidenceItems.isEmpty() -> Text("Todavía no hay evidencias registradas.", color = LexaMuted, fontSize = 12.sp)
+            else -> evidenceItems.forEach { item ->
+                Surface(color = LexaSurface.copy(alpha = 0.8f), shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(item.fileName, color = LexaText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(4.dp))
+                        Text(cases.firstOrNull { it.id == item.caseId }?.title ?: "Expediente", color = LexaMuted, fontSize = 11.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = LexaAccent, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("SHA-256 · ${item.sha256.take(16)}…", color = LexaMuted, fontSize = 9.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String? =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+
+@Suppress("MissingPermission")
+private fun readLastLocation(context: Context): CaptureLocation? = try {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val last = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+        ?: manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+    last?.let { CaptureLocation(it.latitude, it.longitude) }
+} catch (_: SecurityException) {
+    null
+}
