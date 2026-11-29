@@ -143,11 +143,29 @@ fun EvidenceScreen(ownerId: String) {
 
     LaunchedEffect(ownerId) {
         loading = true
+
+        // Carga los expedientes de forma independiente: un fallo al consultar
+        // las evidencias no debe dejar bloqueado el formulario ni el registro.
         runCatching {
-            cases = casesSource.getCases()
-            evidenceItems = evidenceSource.getEvidence()
-        }.onFailure { errorMessage = it.message ?: "No se pudieron cargar los datos." }
+            withTimeout(15_000) {
+                withContext(Dispatchers.IO) { casesSource.getCases() }
+            }
+        }.onSuccess { cases = it }
+            .onFailure {
+                errorMessage = "No se pudieron cargar los expedientes: ${it.message ?: "Error de conexión"}"
+            }
+
+        // El indicador de REGISTRO corresponde únicamente a esta consulta.
+        // Siempre se apaga, incluso si Supabase no responde.
         loading = false
+        runCatching {
+            withTimeout(15_000) {
+                withContext(Dispatchers.IO) { evidenceSource.getEvidence() }
+            }
+        }.onSuccess { evidenceItems = it }
+            .onFailure {
+                errorMessage = "No se pudo consultar el registro de evidencias: ${it.message ?: "Tiempo de espera agotado"}"
+            }
     }
 
     if (showImagePreview && selectedUri != null) {
