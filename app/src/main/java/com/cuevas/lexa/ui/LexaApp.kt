@@ -382,8 +382,12 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun Metric(value: String, label: String) {
-    Column {
+private fun Metric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
         Text(value, color = LexaText, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
         Text(label, color = LexaMuted, fontSize = 10.sp)
     }
