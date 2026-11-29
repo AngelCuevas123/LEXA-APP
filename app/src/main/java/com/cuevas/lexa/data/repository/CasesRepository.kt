@@ -2,6 +2,8 @@ package com.cuevas.lexa.data.repository
 
 import com.cuevas.lexa.data.remote.CasesRemoteDataSource
 import com.cuevas.lexa.data.remote.model.CaseRecord
+import com.cuevas.lexa.domain.model.Client
+import com.cuevas.lexa.domain.model.LegalCase
 import com.cuevas.lexa.data.remote.model.ClientRecord
 import com.cuevas.lexa.data.remote.model.NewCase
 import com.cuevas.lexa.data.remote.model.NewClient
@@ -9,9 +11,9 @@ import com.cuevas.lexa.data.remote.model.NewClient
 class CasesRepository(
     private val remote: CasesRemoteDataSource = CasesRemoteDataSource()
 ) {
-    suspend fun getCases(): List<CaseRecord> = remote.getCases()
+    suspend fun getCases(): List<LegalCase> = remote.getCases().map { it.toDomain() }
 
-    suspend fun getClients(): List<ClientRecord> = remote.getClients()
+    suspend fun getClients(): List<Client> = remote.getClients().map { it.toDomain() }
 
     suspend fun createCase(
         ownerId: String,
@@ -22,7 +24,7 @@ class CasesRepository(
         caseNumber: String?,
         area: String,
         description: String?
-    ): CaseRecord {
+    ): LegalCase {
         val client = remote.createClient(
             NewClient(
                 ownerId = ownerId,
@@ -42,10 +44,28 @@ class CasesRepository(
                     area = area,
                     description = description?.trim()?.takeIf(String::isNotEmpty)
                 )
-            )
+            ).toDomain()
         } catch (error: Throwable) {
             runCatching { remote.deleteClient(client.id) }
             throw error
         }
     }
 }
+
+private fun ClientRecord.toDomain() = Client(
+    id = id,
+    fullName = fullName,
+    email = email,
+    phone = phone
+)
+
+private fun CaseRecord.toDomain() = LegalCase(
+    id = id,
+    clientId = clientId,
+    title = title,
+    caseNumber = caseNumber,
+    area = area,
+    status = status,
+    description = description,
+    openedOn = openedOn
+)
