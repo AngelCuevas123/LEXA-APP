@@ -1,6 +1,7 @@
 package com.cuevas.lexa.data.supabase
 
 import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
