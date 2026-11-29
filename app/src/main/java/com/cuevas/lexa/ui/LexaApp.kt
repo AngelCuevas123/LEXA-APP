@@ -94,17 +94,20 @@ private enum class LexaDestination(val label: String, val icon: ImageVector) {
 fun LexaApp(
     displayName: String = "Usuario",
     ownerId: String,
+    selectedDestination: String,
+    onDestinationSelected: (String) -> Unit,
     onSignOut: () -> Unit = {},
     signOutError: String? = null
 ) {
-    var selected by rememberSaveable { mutableStateOf(LexaDestination.Home.name) }
-    val destination = LexaDestination.valueOf(selected)
+    // El estado de navegación vive en AuthRoot para sobrevivir al desmontaje temporal de esta pantalla.
+    val destination = LexaDestination.values().firstOrNull { it.name == selectedDestination }
+        ?: LexaDestination.Home
 
     Scaffold(
         containerColor = LexaBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            FloatingNavigationBar(selected = destination, onSelect = { selected = it.name })
+            FloatingNavigationBar(selected = destination, onSelect = onDestinationSelected)
         }
     ) { innerPadding ->
         Box(
@@ -124,9 +127,9 @@ fun LexaApp(
                 when (screen) {
                     LexaDestination.Home -> HomeScreen(
                         displayName = displayName,
-                        onOpenCases = { selected = LexaDestination.Cases.name },
-                        onOpenEvidence = { selected = LexaDestination.Evidence.name },
-                        onOpenAgenda = { selected = LexaDestination.Agenda.name }
+                        onOpenCases = { onDestinationSelected(LexaDestination.Cases.name) },
+                        onOpenEvidence = { onDestinationSelected(LexaDestination.Evidence.name) },
+                        onOpenAgenda = { onDestinationSelected(LexaDestination.Agenda.name) }
                     )
                     LexaDestination.Cases -> CasesScreen(ownerId = ownerId)
                     LexaDestination.Evidence -> EvidenceScreen(ownerId = ownerId)
