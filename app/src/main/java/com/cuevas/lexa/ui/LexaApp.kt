@@ -1,3 +1,4 @@
+import android.net.Uri
 package com.cuevas.lexa.ui
 
 import androidx.compose.animation.AnimatedContent
