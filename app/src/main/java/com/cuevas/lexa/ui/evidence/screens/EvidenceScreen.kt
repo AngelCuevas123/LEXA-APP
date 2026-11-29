@@ -48,7 +48,9 @@ import com.cuevas.lexa.data.remote.model.CaseRecord
 import com.cuevas.lexa.data.remote.model.EvidenceRecord
 import com.cuevas.lexa.data.remote.model.NewEvidence
 import com.cuevas.lexa.ui.theme.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
 import java.time.Instant
@@ -395,31 +397,40 @@ fun EvidenceScreen(ownerId: String) {
                             errorMessage = null
                             successMessage = null
                             try {
-                                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                    ?: throw IllegalStateException("No se pudo leer el archivo.")
-                                require(bytes.isNotEmpty()) { "El archivo está vacío." }
-                                require(bytes.size <= 20 * 1024 * 1024) { "El archivo supera el límite de 20 MB." }
+                                val (bytes, hash) = withContext(Dispatchers.IO) {
+                                    val fileBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                        ?: throw IllegalStateException("No se pudo leer el archivo seleccionado.")
+                                    require(fileBytes.isNotEmpty()) { "El archivo está vacío." }
+                                    require(fileBytes.size <= 20 * 1024 * 1024) { "El archivo supera el límite de 20 MB." }
+                                    val digest = MessageDigest.getInstance("SHA-256")
+                                        .digest(fileBytes)
+                                        .joinToString("") { b -> "%02x".format(b) }
+                                    fileBytes to digest
+                                }
                                 val mime = selectedMime ?: context.contentResolver.getType(uri) ?: "application/octet-stream"
                                 require(mime in listOf("image/jpeg", "image/png", "image/webp", "application/pdf")) {
                                     "Formato no admitido. Usa JPG, PNG, WEBP o PDF."
                                 }
                                 val fileName = selectedName ?: "evidencia_${System.currentTimeMillis()}"
-                                val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { b -> "%02x".format(b) }
                                 val path = "$ownerId/${UUID.randomUUID()}_${fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
 
                                 savingStage = "Subiendo archivo a almacenamiento…"
-                                withTimeout(45_000) { evidenceSource.uploadEvidence(path, bytes) }
+                                withTimeout(60_000) {
+                                    withContext(Dispatchers.IO) { evidenceSource.uploadEvidence(path, bytes) }
+                                }
 
                                 savingStage = "Registrando evidencia en el expediente…"
                                 withTimeout(30_000) {
-                                    evidenceSource.createEvidence(
-                                        NewEvidence(
+                                    withContext(Dispatchers.IO) {
+                                        evidenceSource.createEvidence(
+                                            NewEvidence(
                                             ownerId = ownerId, caseId = case.id, filePath = path, fileName = fileName,
                                             mimeType = mime, fileSize = bytes.size.toLong(), sha256 = hash,
                                             notes = notes.trim().ifBlank { null }, latitude = location?.latitude,
                                             longitude = location?.longitude, capturedAt = Instant.now().toString()
+                                            )
                                         )
-                                    )
+                                    }
                                 }
 
                                 successMessage = "Evidencia guardada y vinculada al expediente."
@@ -432,7 +443,9 @@ fun EvidenceScreen(ownerId: String) {
 
                                 savingStage = "Actualizando registro…"
                                 runCatching {
-                                    withTimeout(15_000) { evidenceSource.getEvidence() }
+                                    withTimeout(15_000) {
+                                        withContext(Dispatchers.IO) { evidenceSource.getEvidence() }
+                                    }
                                 }.onSuccess { evidenceItems = it }
                                     .onFailure {
                                         errorMessage = "La evidencia se guardó, pero no se pudo actualizar la lista. Vuelve a entrar o actualiza la pantalla."
