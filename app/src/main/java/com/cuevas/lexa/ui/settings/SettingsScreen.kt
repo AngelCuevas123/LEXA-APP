@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -224,7 +223,7 @@ fun SettingsScreen(
                 )
             }
             SettingsPreferenceRow(
-                icon = Icons.Filled.Password,
+                icon = Icons.Filled.Lock,
                 title = "Contraseña de la cuenta",
                 description = "Recibe un enlace seguro para restablecer tu contraseña."
             ) {
