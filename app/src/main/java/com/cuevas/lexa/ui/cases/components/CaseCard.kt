@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.cuevas.lexa.data.remote.model.CaseRecord
+import com.cuevas.lexa.domain.model.LegalCase
 import com.cuevas.lexa.ui.theme.LexaAccent
 import com.cuevas.lexa.ui.theme.LexaBorder
 import com.cuevas.lexa.ui.theme.LexaMuted
@@ -32,7 +32,7 @@ import com.cuevas.lexa.ui.theme.LexaText
 
 @Composable
 fun CaseCard(
-    case: CaseRecord,
+    case: LegalCase,
     clientName: String,
     modifier: Modifier = Modifier
 ) {
