@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.graphicsLayer
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -125,10 +126,8 @@ fun LexaLaunchIntro() {
             Canvas(
                 modifier = Modifier
                     .size(width = 340.dp, height = 270.dp)
-                    .graphicsLayer {
-                        alpha = reveal(progress, 0.02f, 0.26f)
-                        translationY = (1f - reveal(progress, 0.15f, 0.9f)) * 12.dp.toPx()
-                    }
+                    .alpha(reveal(progress, 0.02f, 0.26f))
+                    .offset(y = 12.dp * (1f - reveal(progress, 0.15f, 0.9f)))
             ) {
                 val unit = minOf(size.width / 340f, size.height / 270f)
                 val offsetX = (size.width - 340f * unit) / 2f
@@ -241,10 +240,9 @@ fun LexaLaunchIntro() {
 
             Text(
                 text = "LEXA",
-                modifier = Modifier.graphicsLayer {
-                    alpha = logoReveal
-                    translationY = (1f - logoReveal) * 18.dp.toPx()
-                },
+                modifier = Modifier
+                    .alpha(logoReveal)
+                    .offset(y = 18.dp * (1f - logoReveal)),
                 color = Color(0xFFF6F1E8),
                 fontSize = 39.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -257,7 +255,7 @@ fun LexaLaunchIntro() {
             Box(
                 modifier = Modifier
                     .size(width = 66.dp, height = 2.dp)
-                    .graphicsLayer { alpha = logoReveal }
+                    .alpha(logoReveal)
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color.Transparent, IntroPink, IntroGold, Color.Transparent)
@@ -269,7 +267,7 @@ fun LexaLaunchIntro() {
 
             Text(
                 text = "JUSTICIA  •  ORGANIZACIÓN  •  CONFIANZA",
-                modifier = Modifier.graphicsLayer { alpha = logoReveal },
+                modifier = Modifier.alpha(logoReveal),
                 color = Color(0xFFB8C0CE),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Medium,
